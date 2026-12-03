@@ -9998,7 +9998,6 @@ setStatus = function(col, id, st) {
       <div class="panel"><h2>পোশাক জমার আবেদন ও অনুমোদন অবস্থা</h2><div class="tablewrap"><table><thead><tr><th>তারিখ</th><th>কর্মী</th><th>আইটেম / পরিমাণ</th><th>কারণ ও বিবরণ</th><th>ছবি</th><th>সুপারিশ</th><th>অবস্থা / কারণ</th><th>কাজ</th></tr></thead><tbody id="depRows"></tbody></table></div></div>
     </div>`;
     $('depPhoto')?.addEventListener('change',async e=>{const file=e.target.files?.[0],box=$('depPhotoPreview');if(!box)return;if(!file){box.innerHTML='';box.dataset.image='';return;}try{const data=await getImageData(file);box.innerHTML=`<img src="${data}" alt="পোশাক জমার ছবি" style="max-width:180px;max-height:140px;border-radius:8px;">`;box.dataset.image=data;}catch(err){box.dataset.image='';alert(err.message);}});
-    if($('depEmp')&&!$('depEmp').dataset.selfFlowListener){$('depEmp').dataset.selfFlowListener='1';$('depEmp').addEventListener('change',()=>renderExtraClothing());}
   }
   function buildDisposalPanel(){
     const p=$('clothSubDisposal');if(!p||p.dataset.built)return;p.dataset.built='1';
@@ -10021,12 +10020,13 @@ setStatus = function(col, id, st) {
     if(em){
       const pendingEinSet=new Set((db.clothingDeposits||[]).filter(d=>d.status==='EmployeeSubmitted').map(d=>clean(d.empEin)));
       let allowed=employeeOptions().filter(x=>isAdmin() || (isSup()&&(assignedToMe(x.ein)||pendingEinSet.has(clean(x.ein)))) || (isEmp()&&x.ein===clean(currentSessionUser?.ein)));
-      const myEin=clean(currentSessionUser?.ein||actorEin());
-      if((isEmp()||isSup())&&myEin&&!allowed.some(x=>clean(x.ein)===myEin))allowed.unshift({ein:myEin,name:actorName()||myEin});
+      if(isEmp()){
+        const myEin=clean(currentSessionUser?.ein||actorEin());
+        if(myEin&&!allowed.some(x=>clean(x.ein)===myEin))allowed.unshift({ein:myEin,name:currentSessionUser?.name||myEin});
+      }
       const old=em.value;
-      em.innerHTML='<option value="">কর্মী নির্বাচন করুন</option>'+allowed.map(x=>`<option value="${esc(x.ein)}">${esc(x.name)} (EIN: ${esc(x.ein)})${isSup()&&clean(x.ein)===myEin?' — নিজের পোশাক জমা':''}</option>`).join('');
-      if(allowed.some(x=>clean(x.ein)===clean(old)))em.value=old;
-      else if(isEmp()||isSup())em.value=myEin;
+      em.innerHTML='<option value="">কর্মী নির্বাচন করুন</option>'+allowed.map(x=>`<option value="${esc(x.ein)}">${esc(x.name)} (EIN: ${esc(x.ein)})</option>`).join('');
+      if(allowed.some(x=>x.ein===old))em.value=old;
     }
     [di,xi].forEach(sel=>{
       if(!sel)return;const old=sel.value;
@@ -10039,9 +10039,8 @@ setStatus = function(col, id, st) {
   }
   function depositAssigned(x){return Array.isArray(x.assignedSupervisorEins)?x.assignedSupervisorEins.map(clean):[];}
   function depositRecommendations(x){return Array.isArray(x.recommendations)?x.recommendations:[];}
-  function allDepositRecommended(x){if(x?.directToAdmin===true&&x?.submittedByRole==='supervisor')return true;const assigned=depositAssigned(x);return assigned.length>0 && assigned.every(e=>depositRecommendations(x).some(r=>clean(r.ein)===e));}
+  function allDepositRecommended(x){const assigned=depositAssigned(x);return assigned.length>0 && assigned.every(e=>depositRecommendations(x).some(r=>clean(r.ein)===e));}
   function recommendationLabel(x){
-    if(x?.directToAdmin===true&&x?.submittedByRole==='supervisor')return '<strong>সরাসরি Admin-এর কাছে</strong><br><small>সুপারভাইজারের নিজস্ব আবেদন</small>';
     const assigned=depositAssigned(x), recs=depositRecommendations(x);
     return `${recs.length}/${assigned.length} সুপারিশ<br><small>${recs.map(r=>esc(r.name||r.ein)).join(', ')||'এখনো সুপারিশ নেই'}</small>`;
   }
@@ -10065,7 +10064,7 @@ setStatus = function(col, id, st) {
         <button class="danger" onclick="adminDeleteClothingDeposit('${x.id}')">Delete</button>
       </div>`;
     }
-    if(isSup() && !(x.directToAdmin===true&&x.submittedByRole==='supervisor') && x.status==='EmployeeSubmitted' && (!depositAssigned(x).length || depositAssigned(x).includes(actorEin())))
+    if(isSup() && x.status==='EmployeeSubmitted' && (!depositAssigned(x).length || depositAssigned(x).includes(actorEin())))
       return `<button class="success" onclick="selectDepositForSupervisor('${x.id}')">আবেদনটি যাচাই করুন</button>`;
     if(canSupervisorRecommend(x))return `<button class="success" onclick="recommendClothingDeposit('${x.id}')">সুপারিশ করুন</button>`;
     return '<span class="muted">অনুমোদনের অপেক্ষায়</span>';
@@ -10107,16 +10106,9 @@ setStatus = function(col, id, st) {
     $('clothSubDeposit')?.classList.toggle('hidden',!depositPageOpen);
     $('clothSubDisposal')?.classList.toggle('hidden',!disposalPageOpen);
     if(depositForm)depositForm.classList.toggle('hidden',!(isSup()||isEmp()));
-    const me=clean(currentSessionUser?.ein||actorEin());
-    if($('depEmp'))$('depEmp').disabled=isEmp();
-    if(isEmp()&&$('depEmp'))$('depEmp').value=me;
-    const supervisorOwn=isSup()&&clean($('depEmp')?.value)===me;
-    $('depSupervisorFields')?.classList.toggle('hidden',isEmp()||supervisorOwn);
-    $('depEmployeeField')?.classList.toggle('hidden',isEmp());
-    if($('depEmployeeIdentity'))$('depEmployeeIdentity').textContent=(isEmp()||supervisorOwn)?`${isSup()?'সুপারভাইজার':'কর্মী'}: ${actorName()} | EIN: ${actorEin()}`:'';
-    if($('depSubmitBtn'))$('depSubmitBtn').textContent=(isEmp()||supervisorOwn)?'নিজের নামে পোশাক জমার আবেদন করুন':'ছবি ও সুপারিশসহ Admin-এর কাছে পাঠান';
+    $('depSupervisorFields')?.classList.toggle('hidden',!isSup()); $('depEmployeeField')?.classList.toggle('hidden',isEmp()); if(isEmp()&&$('depEmp')){$('depEmp').value=clean(currentSessionUser?.ein||actorEin());$('depEmp').disabled=true;} if($('depEmployeeIdentity'))$('depEmployeeIdentity').textContent=isEmp()?`কর্মী: ${actorName()} | EIN: ${actorEin()}`:''; if($('depSubmitBtn'))$('depSubmitBtn').textContent=isEmp()?'নিজের নামে পোশাক জমার আবেদন করুন':'ছবি ও সুপারিশসহ Admin-এর কাছে পাঠান';
     if(disposalForm)disposalForm.classList.toggle('hidden',!isSup());
-    const depHint=$('depFormHint');if(depHint)depHint.textContent=supervisorOwn?'আপনার নিজের পোশাক জমার আবেদন সরাসরি Admin-এর কাছে যাবে। Admin পরবর্তী সিদ্ধান্ত নেবেন।':(isSup()?'শুধু আপনার নির্ধারিত Worker Flow-এর কর্মীর পোশাক জমা নিতে পারবেন। কর্মীর আবেদন নির্ধারিত সুপারভাইজারদের মাধ্যমে Admin-এর কাছে যাবে।':'');
+    const depHint=$('depFormHint');if(depHint&&isSup())depHint.textContent='শুধু আপনার নির্ধারিত Worker Flow-এর কর্মীর পোশাক জমা নিতে পারবেন। সব নির্ধারিত সুপারভাইজারের সুপারিশের পর Admin Approve করতে পারবেন।';
     const disHint=$('disFormHint');if(disHint&&isSup())disHint.textContent='Admin অনুমোদন না দেওয়া পর্যন্ত গার্ড স্টক থেকে কোনো আইটেম কমবে না।';
     if($('disActorIdentity'))$('disActorIdentity').textContent=`এন্ট্রি দাতা: ${actorName()} | EIN: ${actorEin()}`;
     renderDeposits();renderDisposals();
@@ -10131,19 +10123,18 @@ setStatus = function(col, id, st) {
     const item=safe($('depItem')?.value),qty=Number($('depQty')?.value||0);
     const reason=safe($('depReason')?.value),details=safe($('depDetails')?.value);
     const photo=$('depPhotoPreview')?.dataset.image||'';
-    if(isEmp()||(isSup()&&ein===clean(currentSessionUser?.ein||actorEin()))){
+    if(isEmp()){
       const me=clean(currentSessionUser?.ein||actorEin());
-      const own=employeeOptions().find(x=>x.ein===me)||{ein:me,name:actorName()||me};
-      if(!me||ein!==me)return alert('শুধু নিজের নামে পোশাক জমার আবেদন করতে পারবেন।');
-      const supervisorOwn=isSup();
-      const assignedForEmployee=supervisorOwn?[]:flowSupervisors(me);
+      const own=employeeOptions().find(x=>x.ein===me);
+      if(!own||ein!==me)return alert('শুধু নিজের নামে পোশাক জমার আবেদন করতে পারবেন।');
+      const assignedForEmployee=flowSupervisors(me);
       if(!item||!Number.isInteger(qty)||qty<1)return alert('আইটেম নির্বাচন ও সঠিক পরিমাণ লিখুন।');
       const issued=(db.uniforms||[]).filter(x=>clean(x.empId)===me&&x.status==='Approved')
         .reduce((n,x)=>n+Number(x[({'বুট':'boot','ক্যাপ':'cap','বাঁশি':'whistle','লাইনার':'liner','শার্ট':'shirt','প্যান্ট':'pant','মোজা':'socks','ব্যাজ':'badge','শীতের পোশাক':'winter'}[item]||'other')]||0),0);
       const pending=(db.clothingDeposits||[]).filter(x=>clean(x.empEin)===me&&x.item===item&&x.status!=='Rejected').reduce((n,x)=>n+Number(x.qty||0),0);
       if(qty>Math.max(0,issued-pending))return alert(`আপনার ${item} ইস্যু ব্যালেন্স ${Math.max(0,issued-pending)} টি।`);
-      db.clothingDeposits.unshift({id:`DEP-${Date.now()}-${Math.floor(Math.random()*10000)}`,date:today(),empEin:me,empName:own.name,item,qty,reason:supervisorOwn?'সুপারভাইজারের নিজস্ব আবেদন':'কর্মীর আবেদন',details:'',photo:'',enteredBy:own.name,enteredByEin:me,submittedByRole:supervisorOwn?'supervisor':'employee',directToAdmin:supervisorOwn,assignedSupervisorEins:assignedForEmployee.map(x=>x.ein),recommendations:[],status:supervisorOwn?'Pending':'EmployeeSubmitted',rejectReason:''});
-      save();renderExtraClothing();alert(supervisorOwn?'আপনার পোশাক জমার আবেদন সরাসরি Admin-এর কাছে পাঠানো হয়েছে। Admin পরবর্তী সিদ্ধান্ত নেবেন.':'আপনার পোশাক জমার আবেদন নির্ধারিত Supervisor-এর কাছে পাঠানো হয়েছে।');
+      db.clothingDeposits.unshift({id:`DEP-${Date.now()}-${Math.floor(Math.random()*10000)}`,date:today(),empEin:me,empName:own.name,item,qty,reason:'কর্মীর আবেদন',details:'',photo:'',enteredBy:own.name,enteredByEin:me,assignedSupervisorEins:assignedForEmployee.map(x=>x.ein),recommendations:[],status:'EmployeeSubmitted',rejectReason:''});
+      save();renderExtraClothing();alert('আপনার পোশাক জমার আবেদন Supervisor-এর কাছে পাঠানো হয়েছে।');
       if($('depQty'))$('depQty').value='1';return;
     }
     if(!isSup())return alert('শুধু কর্মী ও Supervisor এই ধাপটি ব্যবহার করতে পারবেন।');
@@ -10515,80 +10506,410 @@ setStatus = function(col, id, st) {
   if($('uniforms')&&!$('uniforms').classList.contains('hidden'))renderClothingModule();
 })();
 
-
-
-/* FINAL REQUESTED UPDATE 2026-12-03: multi-supervisor Worker Flow repair,
-   supervisor self-service leave/deposit, and Admin as supervisor manager. */
-(function installFinalSupervisorAdminFlow(){
-  const digits=v=>String(v||'').replace(/[^0-9]/g,'').trim();
-  const flowForEin=ein=>(db.workerFlows||[]).find(w=>digits(w.empEin)===digits(ein)&&(w.status==='Approved'||!w.status))||null;
-  const supEinList=w=>Array.isArray(w?.supervisors)?w.supervisors.map(x=>digits(x.ein)).filter(Boolean):(w?.supEin?String(w.supEin).split(',').map(digits).filter(Boolean):[]);
-  const isDirectSupervisorLeave=x=>x?.directToAdmin===true&&x?.submittedByRole==='supervisor';
-  if(!Array.isArray(db.supervisorManagers))db.supervisorManagers=[];
-  // Keep a configurable Admin-manager register for supervisors; the Admin is the final authority.
-  function knownSupervisors(){const m=new Map();(db.allowedEins||[]).forEach(x=>{if(x.role==='supervisor'&&x.approved!==false&&digits(x.ein))m.set(digits(x.ein),{ein:digits(x.ein),name:x.name||x.ein});});(typeof AUTHORIZED_SUPERVISORS!=='undefined'?AUTHORIZED_SUPERVISORS:[]).forEach(x=>{if(digits(x.id))m.set(digits(x.id),{ein:digits(x.id),name:x.name||x.id});});(db.workerFlows||[]).forEach(w=>supEinList(w).forEach(e=>{if(!m.has(e))m.set(e,{ein:e,name:e});}));return [...m.values()];}
-  function ensureSupervisorManagerUI(){
-    const page=document.getElementById('adminWorkerFlowPage');if(!page||document.getElementById('supervisorManagerAdminPanel'))return;
-    const panel=document.createElement('div');panel.id='supervisorManagerAdminPanel';panel.className='panel';panel.style.marginTop='14px';
-    panel.innerHTML='<h2>সুপারভাইজারদের দায়িত্বপ্রাপ্ত কর্তৃপক্ষ</h2><p class="muted">সুপারভাইজারদের নিজস্ব ছুটি ও পোশাক জমার আবেদন সরাসরি Admin-এর কাছে যাবে। এখানে সুপারভাইজার নির্বাচন করে Admin-কে তার দায়িত্বপ্রাপ্ত কর্তৃপক্ষ হিসেবে সেট করুন।</p><div class="row-2"><div class="field"><label>সুপারভাইজার নির্বাচন</label><select id="supManagerEin"><option value="">সুপারভাইজার নির্বাচন করুন</option></select></div><div class="field"><label>দায়িত্বপ্রাপ্ত কর্তৃপক্ষ</label><input value="Admin (চূড়ান্ত কর্তৃপক্ষ)" disabled></div></div><button type="button" class="primary" id="saveSupManagerBtn">Admin-কে দায়িত্বপ্রাপ্ত হিসেবে সেট করুন</button><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>সুপারভাইজার</th><th>EIN</th><th>দায়িত্বপ্রাপ্ত</th><th>সেট করা হয়েছে</th><th>অ্যাকশন</th></tr></thead><tbody id="supManagerRows"></tbody></table></div>';
-    page.appendChild(panel);
-    panel.querySelector('#saveSupManagerBtn').onclick=()=>{if(role()!=='admin')return alert('শুধুমাত্র Admin সেট করতে পারবেন।');const ein=digits(panel.querySelector('#supManagerEin').value),sup=knownSupervisors().find(x=>x.ein===ein);if(!sup)return alert('সুপারভাইজার নির্বাচন করুন।');const old=db.supervisorManagers.find(x=>digits(x.ein)===ein);if(old){old.name=sup.name;old.managerRole='admin';old.managerName='Admin';old.updatedAt=getBDDateStr(0);}else db.supervisorManagers.unshift({ein:sup.ein,name:sup.name,managerRole:'admin',managerName:'Admin',updatedAt:getBDDateStr(0)});save();renderSupervisorManagerAdmin();alert('সুপারভাইজারের দায়িত্বপ্রাপ্ত কর্তৃপক্ষ Admin হিসেবে সেট হয়েছে।');};
-  }
-  function renderSupervisorManagerAdmin(){if(role()!=='admin')return;ensureSupervisorManagerUI();const sel=document.getElementById('supManagerEin'),rows=document.getElementById('supManagerRows');if(!sel||!rows)return;const list=knownSupervisors();const old=sel.value;sel.innerHTML='<option value="">সুপারভাইজার নির্বাচন করুন</option>'+list.map(x=>`<option value="${x.ein}">${esc(x.name)} (EIN: ${x.ein})</option>`).join('');if(list.some(x=>x.ein===old))sel.value=old;rows.innerHTML=db.supervisorManagers.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${esc(x.ein)}</td><td><span class="pill approved">Admin</span></td><td>${esc(x.updatedAt||'')}</td><td><button type="button" class="danger" onclick="removeSupervisorAdminManager('${x.ein}')">বাদ দিন</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">এখনো কাউকে আলাদাভাবে সেট করা হয়নি। নিজস্ব আবেদন তবুও সরাসরি Admin-এর কাছে যাবে।</td></tr>';}
-  window.removeSupervisorAdminManager=function(ein){if(role()!=='admin')return;db.supervisorManagers=db.supervisorManagers.filter(x=>digits(x.ein)!==digits(ein));save();renderSupervisorManagerAdmin();};
-
-  // Replace addLeave: employees use their approved multi-supervisor Worker Flow;
-  // supervisors can submit their own leave directly to Admin under the same leave rules.
-  window.addLeave=function(){
-    const supervisorOwn=role()==='supervisor';
-    if(!supervisorOwn&&role()!=='employee')return alert('এই কাজের অনুমতি নেই।');
-    const idEl=document.getElementById('lEmpId');
-    const empId=digits(idEl?.value),name=(document.getElementById('lName')?.value||'').trim();
-    const ownEin=digits(currentSessionUser?.ein||activeSupervisor?.id||'');
-    if(!empId||empId!==ownEin)return alert('শুধু নিজের EIN দিয়ে ছুটির আবেদন করতে পারবেন।');
-    const flow=flowForEin(empId);
-    if(!supervisorOwn&&!flow)return alert('আপনার জন্য Admin কর্তৃক Worker Flow-তে সুপারভাইজার নির্ধারণ করা হয়নি। আগে Admin-এর সঙ্গে যোগাযোগ করুন।');
-    const finalName=supervisorOwn?(activeSupervisor?.name||currentSessionUser?.name||name):name;
-    const type=document.getElementById('lType').value,from=document.getElementById('lFrom').value,to=document.getElementById('lTo').value,reason=(document.getElementById('lReason').value||'').trim();
-    if(!finalName||!empId||!from||!to||!reason)return alert('সব তথ্য পূরণ করুন।');
-    if(!checkDateAllowed(from))return;
-    if(to<from)return alert('শেষের তারিখ শুরুর তারিখের আগে হতে পারবে না।');
-    if(isEmpBlocked(empId))return alert('এই কর্মী প্রতিষ্ঠান ছেড়ে চলে গেছেন!');
-    const year=ensureAnnualLeaveRenewalForCurrentYear(false),days=calcDays(from,to);
-    if(type==='C/L'||type==='S/L'){let used=0;(db.leaves||[]).forEach(l=>{if(digits(l.empId)===empId&&l.type===type&&(l.status==='Approved'||l.status==='Pending')&&isLeaveWithinCurrentYear(l,year))used+=Number(l.days||0);});if(used+days>10)return alert(`${year} সালে ${type} ছুটির সীমা ১০ দিন! ইতিমধ্যে ব্যবহৃত/অপেক্ষমাণ ${used} দিন; আর মাত্র ${Math.max(0,10-used)} দিন বাকি আছে।`);}
-    const supervisors=supervisorOwn?[]:supEinList(flow);
-    db.leaves.unshift({id:Date.now(),name:finalName,empId,type,from,to,days,reason,enteredBy:getActorLabel(),submittedByRole:supervisorOwn?'supervisor':'employee',directToAdmin:supervisorOwn,assignedSupervisorEins:supervisors,assignedSupervisorEin:supervisors.length===1?supervisors[0]:'',assignedSupervisorName:supervisorOwn?'Admin':(flow.supName||''),recommendation:supervisorOwn?'Recommended':'Pending',recommendedBy:supervisorOwn?'সরাসরি Admin':'',comment:supervisorOwn?'সুপারভাইজারের নিজস্ব আবেদন — সরাসরি Admin-এর জন্য':'',status:'Pending',rejectReason:''});
-    if(document.getElementById('lName'))document.getElementById('lName').value='';if(idEl)idEl.value='';if(document.getElementById('lReason'))document.getElementById('lReason').value='';previewLeaveDays();updateLeaveBalanceView();save();render();
-    alert(supervisorOwn?'আপনার ছুটির আবেদন সরাসরি Admin-এর কাছে পাঠানো হয়েছে। Admin পরবর্তী সিদ্ধান্ত নেবেন।':'ছুটির আবেদন নির্ধারিত Supervisor-দের কাছে পাঠানো হয়েছে। সুপারিশের পর Admin চূড়ান্ত অনুমোদন দেবেন।');
-  };
-
-  // Ensure multi-supervisor assignments are stored as an array and all assigned supervisors see the queue.
-  const oldRender=window.render;
-  window.render=function(){
-    (db.leaves||[]).forEach(l=>{if(isDirectSupervisorLeave(l))return;const f=flowForEin(l.empId);if(f){const ids=supEinList(f);l.assignedSupervisorEins=ids;if(ids.length===1)l.assignedSupervisorEin=ids[0];else l.assignedSupervisorEin='';}});
-    (db.demands||[]).forEach(d=>{const f=flowForEin(d.requesterEin);if(f){const ids=supEinList(f);d.assignedSupervisorEins=ids;if(ids.length===1)d.assignedSupervisorEin=ids[0];else d.assignedSupervisorEin='';}});
-    const out=oldRender.apply(this,arguments);
-    if(role()==='supervisor'&&activeSupervisor?.id){const me=digits(activeSupervisor.id);const leaveBody=document.getElementById('leaveRows');if(leaveBody){const rows=(db.leaves||[]).filter(l=>!isDirectSupervisorLeave(l)&&l.status==='Pending'&&(l.assignedSupervisorEins||[l.assignedSupervisorEin]).map(digits).includes(me));leaveBody.innerHTML=rows.map((l,i)=>`<tr><td>${i+1}</td><td>${formatEmpBadge(l.name,l.empId)}</td><td><strong>${esc(l.type)}</strong> (${Number(l.days||0)} দিন)<br><small>${esc(l.reason||'')}</small></td><td>${esc(l.from||'')} → ${esc(l.to||'')}</td><td>${l.recommendation==='Recommended'?`<span class="sup-badge">সুপারিশকৃত: ${esc(l.recommendedBy||'')}</span><br><small>${esc(l.comment||'')}</small>`:'<span class="muted">সুপারিশ বাকি</span>'}</td><td>${pill(l.status)}</td><td>${l.recommendation==='Recommended'?'<span class="muted">সুপারিশ সম্পন্ন</span>':`<button class="success" onclick="openSupModal(${l.id})">সুপারিশ ও মন্তব্য</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">আপনার Worker Flow-তে কোনো ছুটির আবেদন নেই</td></tr>';}
-      const demandBody=document.getElementById('demandRows');if(demandBody){const rows=(db.demands||[]).filter(d=>d.status==='Pending'&&!d.supRecommended&&(d.assignedSupervisorEins||[d.assignedSupervisorEin]).map(digits).includes(me));demandBody.innerHTML=rows.map((d,i)=>`<tr><td>${i+1}</td><td><strong>${esc(d.date||'')}</strong><br>${formatEmpBadge(d.requesterName,d.requesterEin)}</td><td>${esc(d.details||'')}</td><td><span class="muted">সুপারিশ বাকি</span></td><td>${pill(d.status)}</td><td><button type="button" class="success" onclick="openDemandSupModal(${d.id})">সুপারিশ ও মন্তব্য</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">আপনার Worker Flow-তে কোনো চাহিদা নেই</td></tr>';}}
-    if(role()==='admin')renderSupervisorManagerAdmin();
-    return out;
-  };
-  const oldSetStatus=window.setStatus;
-  window.setStatus=function(col,id,st){if(col==='leaves'&&st==='Approved'){const x=(db.leaves||[]).find(z=>String(z.id)===String(id));if(isDirectSupervisorLeave(x)){const keep=x.recommendation;x.recommendation='Recommended';const result=oldSetStatus.apply(this,arguments);x.recommendation=keep||'Recommended';return result;}}return oldSetStatus.apply(this,arguments);};
-  const oldOpenSup=window.openSupModal;
-  window.openSupModal=function(id){const x=(db.leaves||[]).find(z=>String(z.id)===String(id));if(role()==='supervisor'&&(!x||isDirectSupervisorLeave(x)||!(x.assignedSupervisorEins||[x.assignedSupervisorEin]).map(digits).includes(digits(activeSupervisor?.id))))return alert('এই আবেদনটি আপনার Worker Flow-তে নির্ধারিত নয়।');if(x&&role()==='supervisor')x.assignedSupervisorEin=digits(activeSupervisor.id);return oldOpenSup.apply(this,arguments);};
-  const oldSaveSup=window.saveSupervisorRecommend;
-  window.saveSupervisorRecommend=function(){const id=Number(document.getElementById('supLeaveId')?.value),x=(db.leaves||[]).find(z=>Number(z.id)===id);if(role()==='supervisor'&&(!x||isDirectSupervisorLeave(x)||!(x.assignedSupervisorEins||[x.assignedSupervisorEin]).map(digits).includes(digits(activeSupervisor?.id))))return alert('এই আবেদনটি আপনার Worker Flow-তে নির্ধারিত নয়।');if(x&&role()==='supervisor')x.assignedSupervisorEin=digits(activeSupervisor.id);const r=oldSaveSup.apply(this,arguments);if(x&&role()==='supervisor'){const f=flowForEin(x.empId),ids=supEinList(f);x.assignedSupervisorEins=ids;x.assignedSupervisorEin=ids.length===1?ids[0]:'';save();}return r;};
-  const oldOpenDemand=window.openDemandSupModal;
-  if(typeof oldOpenDemand==='function')window.openDemandSupModal=function(id){const x=(db.demands||[]).find(z=>String(z.id)===String(id));if(role()==='supervisor'&&(!x||!(x.assignedSupervisorEins||[x.assignedSupervisorEin]).map(digits).includes(digits(activeSupervisor?.id))))return alert('এই চাহিদাটি আপনার Worker Flow-তে নির্ধারিত নয়।');if(x&&role()==='supervisor')x.assignedSupervisorEin=digits(activeSupervisor.id);return oldOpenDemand.apply(this,arguments);};
-  const oldDemandRecommend=window.confirmDemandSupRecommend;
-  if(typeof oldDemandRecommend==='function')window.confirmDemandSupRecommend=function(){const id=Number(document.getElementById('demandSupId')?.value),x=(db.demands||[]).find(z=>Number(z.id)===id);if(role()==='supervisor'&&(!x||!(x.assignedSupervisorEins||[x.assignedSupervisorEin]).map(digits).includes(digits(activeSupervisor?.id))))return alert('এই চাহিদাটি আপনার Worker Flow-তে নির্ধারিত নয়।');if(x&&role()==='supervisor')x.assignedSupervisorEin=digits(activeSupervisor.id);const r=oldDemandRecommend.apply(this,arguments);if(x&&role()==='supervisor'){const f=flowForEin(x.requesterEin),ids=supEinList(f);x.assignedSupervisorEins=ids;x.assignedSupervisorEin=ids.length===1?ids[0]:'';save();}return r;};
-  // Admin is the configured supervisor-manager option; preserve the rest of the Worker Flow UI.
-  const oldFlowRender=window.renderAdminWorkerFlow;
-  window.renderAdminWorkerFlow=function(){const r=oldFlowRender.apply(this,arguments);if(role()==='admin')renderSupervisorManagerAdmin();return r;};
-  if(role()==='admin')renderSupervisorManagerAdmin();
-})();
-
 </script>
+
+<script>
+/* ==========================================================================
+   TARGETED PATCH 2026-12-03
+   Preserve existing database and features. Supervisor self-requests go to Admin;
+   employee requests follow the configured multi-supervisor Worker Flow.
+   ========================================================================== */
+(function installTargetedSupervisorAndWorkerFlowFix(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const cleanEin = v => String(v ?? '').replace(/[^0-9]/g,'').trim();
+  const safeText = v => String(v ?? '').trim();
+  const isAdmin = () => typeof role === 'function' && role()==='admin';
+  const isSupervisor = () => typeof role === 'function' && role()==='supervisor';
+  const isEmployee = () => typeof role === 'function' && role()==='employee';
+  const ownSupervisorEin = () => cleanEin(activeSupervisor?.id || currentSessionUser?.ein || '');
+  const ownSupervisorName = () => safeText(activeSupervisor?.name || currentSessionUser?.name || (typeof getActorLabel==='function'?getActorLabel():'Supervisor'));
+  const flowForEmployee = ein => {
+    if(typeof ensureWorkerFlowState==='function') ensureWorkerFlowState();
+    return (db?.workerFlows||[]).find(w=>cleanEin(w.empEin)===cleanEin(ein) && (!w.status||w.status==='Approved')) || null;
+  };
+  const supervisorsForFlow = flow => {
+    if(!flow)return [];
+    if(Array.isArray(flow.supervisors)) return flow.supervisors.map(x=>({ein:cleanEin(x.ein),name:safeText(x.name)||cleanEin(x.ein)})).filter(x=>x.ein);
+    return String(flow.supEin||'').split(',').map((ein,i)=>({ein:cleanEin(ein),name:(String(flow.supName||'').split(',')[i]||ein).trim()})).filter(x=>x.ein);
+  };
+  const assignedLeaveSupervisors = leave => {
+    if(Array.isArray(leave.assignedSupervisorEins))return leave.assignedSupervisorEins.map(cleanEin).filter(Boolean);
+    const raw=String(leave.assignedSupervisorEin||'');
+    return raw.split(',').map(cleanEin).filter(Boolean);
+  };
+  const leaveRecommendations = leave => Array.isArray(leave.supervisorRecommendations)?leave.supervisorRecommendations:[];
+  const saveNow = () => { if(typeof save==='function')save(); };
+
+  // Admin can explicitly configure which supervisors report to Admin.
+  function supervisorDirectory(){
+    const map=new Map();
+    (db?.allowedEins||[]).forEach(x=>{
+      if(x.role==='supervisor' && x.approved!==false && cleanEin(x.ein))map.set(cleanEin(x.ein),{ein:cleanEin(x.ein),name:safeText(x.name)||cleanEin(x.ein)});
+    });
+    (AUTHORIZED_SUPERVISORS||[]).forEach(x=>{
+      const ein=cleanEin(x.id||x.ein);if(ein)map.set(ein,{ein,name:safeText(x.name)||ein});
+    });
+    (db?.workerFlows||[]).forEach(w=>supervisorsForFlow(w).forEach(x=>map.set(x.ein,x)));
+    return [...map.values()];
+  }
+  function renderSupervisorManagerPanel(){
+    if(!isAdmin())return;
+    const section=$('adminWorkerFlowSection');
+    if(!section)return;
+    let panel=$('supervisorManagerAdminPanel');
+    if(!panel){
+      panel=document.createElement('div');
+      panel.id='supervisorManagerAdminPanel';
+      panel.className='panel';
+      panel.style.marginTop='16px';
+      section.appendChild(panel);
+    } else if(panel.parentElement!==section) section.appendChild(panel);
+    const list=supervisorDirectory();
+    const assigned=Array.isArray(db?.supervisorManagers)?db.supervisorManagers:[];
+    const assignedIds=assigned.filter(x=>x.managerRole==='admin').map(x=>cleanEin(x.supervisorEin));
+    panel.innerHTML=`
+      <h2>সুপারভাইজারদের দায়িত্বপ্রাপ্ত কর্তৃপক্ষ</h2>
+      <p class="muted">এখানে নির্বাচিত সুপারভাইজারদের দায়িত্বপ্রাপ্ত কর্তৃপক্ষ হিসেবে Admin নির্ধারণ করুন। সুপারভাইজারের নিজস্ব ছুটি ও পোশাক জমার আবেদন সরাসরি Admin-এর কাছেই যাবে।</p>
+      <div class="field">
+        <label>সুপারভাইজার নির্বাচন করুন (একাধিক নির্বাচন করা যাবে)</label>
+        <select id="supervisorManagerAdminSelect" multiple size="5" style="min-height:110px">
+          ${list.map(x=>`<option value="${x.ein}" ${assignedIds.includes(x.ein)?'selected':''}>${String(x.name).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')} (EIN: ${x.ein})</option>`).join('')}
+        </select>
+      </div>
+      <button type="button" class="primary" id="saveSupervisorManagerAdminBtn">নির্বাচিত সুপারভাইজারদের দায়িত্ব Admin-এর কাছে সেট করুন</button>
+      <div class="muted" style="margin-top:8px">বর্তমানে Admin-এর অধীনে: ${assignedIds.length} জন</div>
+      <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>সিরিয়াল</th><th>সুপারভাইজার</th><th>দায়িত্বপ্রাপ্ত কর্তৃপক্ষ</th></tr></thead><tbody>
+      ${assigned.filter(x=>x.managerRole==='admin').map((x,i)=>`<tr><td>${i+1}</td><td>${typeof esc==='function'?esc(x.supervisorName||x.supervisorEin):(x.supervisorName||x.supervisorEin)}</td><td>Admin</td></tr>`).join('')||'<tr><td colspan="3" class="empty">এখনো কোনো সুপারভাইজার Admin-এর অধীনে সেট করা হয়নি।</td></tr>'}
+      </tbody></table></div>`;
+    $('saveSupervisorManagerAdminBtn')?.addEventListener('click',()=>{
+      const selected=[...($('supervisorManagerAdminSelect')?.selectedOptions||[])].map(o=>o.value);
+      const directory=supervisorDirectory();
+      db.supervisorManagers=selected.map(ein=>{
+        const x=directory.find(z=>z.ein===ein);
+        return {supervisorEin:ein,supervisorName:x?.name||ein,managerRole:'admin',managerName:'Admin',updatedAt:typeof getBDDateStr==='function'?getBDDateStr(0):''};
+      });
+      saveNow();
+      renderSupervisorManagerPanel();
+      alert('সুপারভাইজারদের দায়িত্বপ্রাপ্ত কর্তৃপক্ষ Admin হিসেবে সংরক্ষণ হয়েছে।');
+    });
+  }
+  const oldRenderWorkerFlow=window.renderAdminWorkerFlow;
+  if(typeof oldRenderWorkerFlow==='function'&&!window.__targetSupervisorManagerWrapped){
+    window.__targetSupervisorManagerWrapped=true;
+    window.renderAdminWorkerFlow=function(){
+      const result=oldRenderWorkerFlow.apply(this,arguments);
+      renderSupervisorManagerPanel();
+      return result;
+    };
+  }
+
+  // Supervisor sees the same item/quantity clothing deposit form, but only for self.
+  function syncSupervisorSelfDepositUI(){
+    if(!isSupervisor())return;
+    const page=$('clothingDepositMain');
+    if(!page || page.classList.contains('hidden'))return;
+    const ownEin=ownSupervisorEin();
+    const empField=$('depEmployeeField');
+    const supFields=$('depSupervisorFields');
+    const empSelect=$('depEmp');
+    if(empField)empField.classList.add('hidden');
+    if(supFields)supFields.classList.add('hidden');
+    if(empSelect){empSelect.disabled=true;empSelect.value=ownEin;}
+    if($('depEmployeeIdentity'))$('depEmployeeIdentity').textContent=`সুপারভাইজার: ${ownSupervisorName()} | EIN: ${ownEin}`;
+    if($('depSubmitBtn'))$('depSubmitBtn').textContent='নিজের নামে পোশাক জমার আবেদন Admin-এর কাছে পাঠান';
+    if($('depFormHint'))$('depFormHint').textContent='আইটেম ও পরিমাণ নির্বাচন করে নিজের পোশাক জমার আবেদন সরাসরি Admin-এর কাছে পাঠান।';
+  }
+  function syncDirectDepositAdminButtons(){
+    if(!isAdmin())return;
+    const directIds=new Set((db?.clothingDeposits||[]).filter(x=>x.directToAdmin).map(x=>String(x.id)));
+    const body=$('depRows');if(!body)return;
+    body.querySelectorAll('button[onclick*="adminApproveClothingDeposit"]').forEach(btn=>{
+      const match=btn.getAttribute('onclick')?.match(/adminApproveClothingDeposit\(['"]?([^'")]+)['"]?\)/);
+      if(match&&directIds.has(String(match[1]))){btn.disabled=false;btn.removeAttribute('title');}
+    });
+  }
+  const oldSubmitClothingDeposit=window.submitClothingDeposit;
+  window.submitClothingDeposit=async function(){
+    if(!isSupervisor())return oldSubmitClothingDeposit.apply(this,arguments);
+    const ownEin=ownSupervisorEin();
+    const ein=cleanEin($('depEmp')?.value);
+    if(!ownEin)return alert('সুপারভাইজারের EIN যাচাই করা যায়নি। আবার লগইন করুন।');
+    // A supervisor's own request is never routed through another supervisor.
+    if(!ein || ein===ownEin || $('clothingDepositMain')&&!$('clothingDepositMain').classList.contains('hidden')){
+      const item=safeText($('depItem')?.value),qty=Number($('depQty')?.value||0);
+      if(!item||!Number.isInteger(qty)||qty<1)return alert('আইটেম নির্বাচন ও সঠিক পরিমাণ লিখুন।');
+      const key=({'বুট':'boot','ক্যাপ':'cap','বাঁশি':'whistle','লাইনার':'liner','শার্ট':'shirt','প্যান্ট':'pant','মোজা':'socks','ব্যাজ':'badge','শীতের পোশাক':'winter'}[item]||'other');
+      const issued=(db?.uniforms||[]).filter(x=>cleanEin(x.empId)===ownEin&&x.status==='Approved').reduce((n,x)=>n+Number(x[key]||0),0);
+      const already=(db?.clothingDeposits||[]).filter(x=>cleanEin(x.empEin)===ownEin&&x.item===item&&x.status!=='Rejected').reduce((n,x)=>n+Number(x.qty||0),0);
+      const balance=Math.max(0,issued-already);
+      if(qty>balance)return alert(`আপনার ${item} ইস্যু ব্যালেন্স ${balance} টি।`);
+      db.clothingDeposits=db.clothingDeposits||[];
+      db.clothingDeposits.unshift({
+        id:`DEP-${Date.now()}-${Math.floor(Math.random()*10000)}`,
+        date:typeof getBDDateStr==='function'?getBDDateStr(0):new Date().toISOString().slice(0,10),
+        empEin:ownEin,empName:ownSupervisorName(),item,qty,
+        reason:'সুপারভাইজারের নিজস্ব পোশাক জমা',details:'',photo:'',
+        enteredBy:ownSupervisorName(),enteredByEin:ownEin,submittedByRole:'supervisor',
+        directToAdmin:true,managerRole:'admin',assignedSupervisorEins:[],recommendations:[],
+        status:'Pending',rejectReason:'',approvedBy:''
+      });
+      saveNow();
+      if(typeof window.renderClothingModule==='function')window.renderClothingModule();
+      syncSupervisorSelfDepositUI();
+      if($('depQty'))$('depQty').value='1';
+      alert('আপনার পোশাক জমার আবেদন সরাসরি Admin-এর কাছে পাঠানো হয়েছে।');
+      return;
+    }
+    return oldSubmitClothingDeposit.apply(this,arguments);
+  };
+  const oldAdminApproveDeposit=window.adminApproveClothingDeposit;
+  window.adminApproveClothingDeposit=function(id){
+    const item=(db?.clothingDeposits||[]).find(x=>String(x.id)===String(id));
+    if(!item?.directToAdmin)return oldAdminApproveDeposit.apply(this,arguments);
+    if(!isAdmin())return alert('শুধুমাত্র Admin অনুমোদন দিতে পারবেন।');
+    if(item.status==='Approved')return;
+    const key=({'বুট':'boot','ক্যাপ':'cap','বাঁশি':'whistle','লাইনার':'liner','শার্ট':'shirt','প্যান্ট':'pant','মোজা':'socks','ব্যাজ':'badge','শীতের পোশাক':'winter'}[item.item]||'other');
+    const issued=(db.uniforms||[]).filter(x=>cleanEin(x.empId)===cleanEin(item.empEin)&&x.status==='Approved').reduce((n,x)=>n+Number(x[key]||0),0);
+    const already=(db.clothingDeposits||[]).filter(x=>x!==item&&x.status==='Approved'&&cleanEin(x.empEin)===cleanEin(item.empEin)&&x.item===item.item).reduce((n,x)=>n+Number(x.qty||0),0);
+    const available=Math.max(0,issued-already);
+    if(Number(item.qty)>available)return alert(`সুপারভাইজারের নামে ${item.item} জমার সর্বোচ্চ অবশিষ্ট পরিমাণ ${available} টি।`);
+    item.status='Approved';item.approvedBy=typeof getActorLabel==='function'?getActorLabel():'Admin';item.approvedAt=typeof getBDDateStr==='function'?getBDDateStr(0):'';
+    saveNow();
+    if(typeof window.renderClothingModule==='function')window.renderClothingModule();
+    alert('সুপারভাইজারের পোশাক জমা Admin অনুমোদন করেছেন।');
+  };
+
+  // Supervisor's own leave request: same leave form and limits, direct to Admin.
+  const oldAddLeave=window.addLeave;
+  window.addLeave=function(){
+    if(!isSupervisor()){
+      const before=new Set((db?.leaves||[]).map(x=>String(x.id)));
+      const result=oldAddLeave.apply(this,arguments);
+      const created=(db?.leaves||[]).find(x=>!before.has(String(x.id)));
+      if(created && isEmployee()){
+        const flow=flowForEmployee(created.empId);
+        const sups=supervisorsForFlow(flow);
+        if(sups.length){
+          created.assignedSupervisorEins=sups.map(x=>x.ein);
+          created.assignedSupervisorEin=sups.map(x=>x.ein).join(',');
+          created.assignedSupervisorName=sups.map(x=>x.name).join(', ');
+          created.supervisorRecommendations=[];
+          saveNow();
+        }
+      }
+      return result;
+    }
+    const ownEin=ownSupervisorEin(),name=ownSupervisorName();
+    if(!ownEin)return alert('সুপারভাইজারের EIN যাচাই করা যায়নি। আবার লগইন করুন।');
+    const nameEl=$('lName'),einEl=$('lEmpId');
+    const from=$('lFrom')?.value||'',to=$('lTo')?.value||'',type=$('lType')?.value||'',reason=safeText($('lReason')?.value);
+    if(nameEl)nameEl.value=name;
+    if(einEl)einEl.value=ownEin;
+    if(!from||!to||!reason)return alert('ছুটির তারিখ ও কারণ পূরণ করুন।');
+    if(typeof checkDateAllowed==='function'&&!checkDateAllowed(from))return;
+    if(to<from)return alert('শেষের তারিখ শুরুর তারিখের আগে হতে পারবে না।');
+    if(typeof isEmpBlocked==='function'&&isEmpBlocked(ownEin))return alert('এই EIN ব্লক করা আছে।');
+    const days=typeof calcDays==='function'?calcDays(from,to):1;
+    const year=typeof ensureAnnualLeaveRenewalForCurrentYear==='function'?ensureAnnualLeaveRenewalForCurrentYear(false):new Date().getFullYear();
+    if(type==='C/L'||type==='S/L'){
+      const used=(db?.leaves||[]).filter(x=>cleanEin(x.empId)===ownEin&&x.type===type&&(x.status==='Approved'||x.status==='Pending')&&(!isLeaveWithinCurrentYear||isLeaveWithinCurrentYear(x,year))).reduce((n,x)=>n+Number(x.days||0),0);
+      if(used+days>10)return alert(`${year} সালে ${type} ছুটির সীমা ১০ দিন। ইতিমধ্যে ${used} দিন ব্যবহৃত/অপেক্ষমাণ আছে।`);
+    }
+    db.leaves=db.leaves||[];
+    db.leaves.unshift({
+      id:Date.now(),name,empId:ownEin,type,from,to,days,reason,
+      enteredBy:`${name} (Supervisor)`,submittedByRole:'supervisor',supervisorEin:ownEin,
+      directToAdmin:true,managerRole:'admin',assignedSupervisorEins:[],assignedSupervisorEin:'',
+      recommendation:'Recommended',recommendedBy:'সুপারভাইজারের নিজস্ব আবেদন',comment:'সুপারভাইজারের নিজস্ব ছুটির আবেদন—সরাসরি Admin-এর চূড়ান্ত সিদ্ধান্তের জন্য পাঠানো হয়েছে।',
+      supervisorRecommendations:[],status:'Pending',rejectReason:''
+    });
+    if($('lName'))$('lName').value=name;
+    if($('lEmpId'))$('lEmpId').value=ownEin;
+    if($('lReason'))$('lReason').value='';
+    if(typeof previewLeaveDays==='function')previewLeaveDays();
+    if(typeof updateLeaveBalanceView==='function')updateLeaveBalanceView();
+    saveNow();
+    if(typeof window.render==='function')window.render();
+    alert('আপনার ছুটির আবেদন সরাসরি Admin-এর কাছে পাঠানো হয়েছে।');
+  };
+
+  // Multiple supervisors must each recommend before a worker leave reaches Admin.
+  const oldOpenSupModal=window.openSupModal;
+  window.openSupModal=function(id){
+    if(!isSupervisor())return oldOpenSupModal.apply(this,arguments);
+    const item=(db?.leaves||[]).find(x=>String(x.id)===String(id));
+    const me=ownSupervisorEin();
+    if(!item||!assignedLeaveSupervisors(item).includes(me))return alert('এই আবেদনটি আপনার Worker Flow-তে নির্ধারিত নয়।');
+    if(!activeSupervisor?.name||!activeSupervisor?.id)return alert('সুপারভাইজার পরিচয় যাচাই আবশ্যক।');
+    $('supLeaveId').value=id;
+    $('modalSupIdentityText').textContent=`${activeSupervisor.name} (ID: ${activeSupervisor.id})`;
+    $('supComment').value='';
+    $('supModal').classList.remove('hidden');
+  };
+  const oldSaveSupRecommend=window.saveSupervisorRecommend;
+  window.saveSupervisorRecommend=function(){
+    if(!isSupervisor())return oldSaveSupRecommend.apply(this,arguments);
+    const id=String($('supLeaveId')?.value||'');
+    const item=(db?.leaves||[]).find(x=>String(x.id)===id);
+    const me=ownSupervisorEin(),comment=safeText($('supComment')?.value);
+    if(!item||!assignedLeaveSupervisors(item).includes(me))return alert('এই আবেদনটি আপনার Worker Flow-তে নির্ধারিত নয়।');
+    if(!comment)return alert('সুপারভাইজারের মন্তব্য লিখুন।');
+    const recs=leaveRecommendations(item);
+    if(recs.some(x=>cleanEin(x.ein)===me))return alert('আপনি ইতোমধ্যে সুপারিশ করেছেন।');
+    recs.push({ein:me,name:ownSupervisorName(),comment,date:typeof getBDDateStr==='function'?getBDDateStr(0):''});
+    item.supervisorRecommendations=recs;
+    const assigned=assignedLeaveSupervisors(item);
+    item.assignedSupervisorEins=assigned;
+    item.assignedSupervisorEin=assigned.join(',');
+    item.recommendation=recs.length>=assigned.length?'Recommended':'Pending';
+    item.recommendedBy=recs.map(x=>x.name||x.ein).join(', ');
+    item.comment=recs.map(x=>`${x.name||x.ein}: ${x.comment}`).join(' | ');
+    if(typeof closeSupModal==='function')closeSupModal();
+    saveNow();
+    if(typeof window.render==='function')window.render();
+    alert(item.recommendation==='Recommended'?'সকল নির্ধারিত সুপারভাইজারের সুপারিশ সম্পন্ন হয়েছে। এখন Admin চূড়ান্ত সিদ্ধান্ত নিতে পারবেন।':'আপনার সুপারিশ সংরক্ষিত হয়েছে। অন্য নির্ধারিত সুপারভাইজারের সুপারিশ বাকি আছে।');
+  };
+
+
+  // Repair pending worker leave records created under the earlier single-supervisor routing.
+  function migratePendingLeaveAssignments(){
+    let changed=false;
+    (db.leaves||[]).forEach(item=>{
+      if(item.directToAdmin || Array.isArray(item.assignedSupervisorEins))return;
+      const flow=flowForEmployee(item.empId);
+      const sups=supervisorsForFlow(flow);
+      if(sups.length){
+        item.assignedSupervisorEins=sups.map(x=>x.ein);
+        item.assignedSupervisorEin=sups.map(x=>x.ein).join(',');
+        item.assignedSupervisorName=sups.map(x=>x.name).join(', ');
+        changed=true;
+      }
+    });
+    if(changed)saveNow();
+  }
+
+  // Multi-supervisor Worker Flow also applies to employee Demand requests.
+  const oldAddDemand=window.addDemandRequest;
+  window.addDemandRequest=function(){
+    const before=new Set((db.demands||[]).map(x=>String(x.id)));
+    const result=oldAddDemand.apply(this,arguments);
+    const created=(db.demands||[]).find(x=>!before.has(String(x.id)));
+    if(created && isEmployee()){
+      const sups=supervisorsForFlow(flowForEmployee(created.requesterEin));
+      if(sups.length){
+        created.assignedSupervisorEins=sups.map(x=>x.ein);
+        created.assignedSupervisorEin=sups.map(x=>x.ein).join(',');
+        created.assignedSupervisorName=sups.map(x=>x.name).join(', ');
+        created.supervisorRecommendations=[];
+        created.supRecommended=false;
+        saveNow();
+      }
+    }
+    return result;
+  };
+  const oldOpenDemandModal=window.openDemandSupModal;
+  window.openDemandSupModal=function(id){
+    if(!isSupervisor())return oldOpenDemandModal.apply(this,arguments);
+    const item=(db.demands||[]).find(x=>String(x.id)===String(id));
+    const me=ownSupervisorEin();
+    const assigned=Array.isArray(item?.assignedSupervisorEins)?item.assignedSupervisorEins.map(cleanEin):String(item?.assignedSupervisorEin||'').split(',').map(cleanEin);
+    if(!item||!assigned.includes(me))return alert('এই চাহিদাটি আপনার Worker Flow-তে নির্ধারিত নয়।');
+    if(!activeSupervisor?.name||!activeSupervisor?.id)return alert('সুপারভাইজার পরিচয় যাচাই আবশ্যক।');
+    $('demandSupId').value=item.id;
+    $('demandSupInfo').textContent=`আবেদনকারী: ${item.requesterName} (${item.requesterEin}) | চাহিদা: ${item.details}`;
+    $('demandSupComment').value='';
+    $('demandSupModal').classList.remove('hidden');
+  };
+  const oldConfirmDemand=window.confirmDemandSupRecommend;
+  window.confirmDemandSupRecommend=function(){
+    if(!isSupervisor())return oldConfirmDemand.apply(this,arguments);
+    const id=String($('demandSupId')?.value||'');
+    const item=(db.demands||[]).find(x=>String(x.id)===id);
+    const me=ownSupervisorEin(),comment=safeText($('demandSupComment')?.value);
+    const assigned=Array.isArray(item?.assignedSupervisorEins)?item.assignedSupervisorEins.map(cleanEin):String(item?.assignedSupervisorEin||'').split(',').map(cleanEin);
+    if(!item||!assigned.includes(me))return alert('এই চাহিদাটি আপনার Worker Flow-তে নির্ধারিত নয়।');
+    if(!comment)return alert('সুপারিশের মন্তব্য লিখুন।');
+    const recs=Array.isArray(item.supervisorRecommendations)?item.supervisorRecommendations:[];
+    if(recs.some(x=>cleanEin(x.ein)===me))return alert('আপনি ইতোমধ্যে সুপারিশ করেছেন।');
+    recs.push({ein:me,name:ownSupervisorName(),comment,date:typeof getBDDateStr==='function'?getBDDateStr(0):''});
+    item.supervisorRecommendations=recs;
+    item.assignedSupervisorEins=assigned;
+    item.supRecommended=recs.length>=assigned.length;
+    item.supRecommendedBy=recs.map(x=>x.name||x.ein).join(', ');
+    item.supComment=recs.map(x=>`${x.name||x.ein}: ${x.comment}`).join(' | ');
+    if(typeof closeDemandSupModal==='function')closeDemandSupModal();
+    saveNow();
+    if(typeof window.render==='function')window.render();
+    alert(item.supRecommended?'সকল নির্ধারিত সুপারভাইজারের সুপারিশ সম্পন্ন হয়েছে। এখন Admin ব্যবস্থা নিতে পারবেন।':'আপনার সুপারিশ সংরক্ষিত হয়েছে। অন্য সুপারভাইজারের সুপারিশ বাকি আছে।');
+  };
+
+  // Keep supervisor's own leave out of supervisor queues; show only assigned workers.
+  const oldRender=window.render;
+  if(typeof oldRender==='function'&&!window.__targetSupervisorFlowRenderWrapped){
+    window.__targetSupervisorFlowRenderWrapped=true;
+    window.render=function(){
+      const result=oldRender.apply(this,arguments);
+      migratePendingLeaveAssignments();
+      if(isSupervisor()){
+        const panel=$('leaveFormPanel');
+        if(panel){
+          panel.classList.remove('hidden');
+          if($('leaveFormHeading'))$('leaveFormHeading').textContent='সুপারভাইজারের নিজস্ব ছুটির আবেদন (সরাসরি Admin-এর কাছে)';
+          if($('lName')){$('lName').value=ownSupervisorName();$('lName').readOnly=true;}
+          if($('lEmpId')){$('lEmpId').value=ownSupervisorEin();$('lEmpId').readOnly=true;}
+        }
+        const body=$('leaveRows');
+        if(body){
+          const rows=(db?.leaves||[]).filter(x=>!x.directToAdmin&&assignedLeaveSupervisors(x).includes(ownSupervisorEin()));
+          body.innerHTML=rows.map((x,i)=>{
+            const recs=leaveRecommendations(x),assigned=assignedLeaveSupervisors(x);
+            const already=recs.some(r=>cleanEin(r.ein)===ownSupervisorEin());
+            const progress=`${recs.length}/${assigned.length} সুপারিশ`;
+            return `<tr><td>${i+1}</td><td>${typeof formatEmpBadge==='function'?formatEmpBadge(x.name,x.empId):`${x.name} (${x.empId})`}</td>
+              <td><strong>${x.type}</strong> (${Number(x.days||0)} দিন)<br><small>${x.reason||''}</small></td>
+              <td>${x.from||''} → ${x.to||''}</td><td><span class="sup-badge">${progress}</span><br><small>${recs.map(r=>r.name||r.ein).join(', ')||'সুপারিশ বাকি'}</small></td>
+              <td>${typeof pill==='function'?pill(x.status):x.status}</td>
+              <td>${already?'<span class="muted">আপনার সুপারিশ সম্পন্ন</span>':`<button class="success" onclick="openSupModal('${x.id}')">সুপারিশ ও মন্তব্য</button>`}</td></tr>`;
+          }).join('')||'<tr><td colspan="7" class="empty">আপনার Worker Flow-তে কোনো ছুটির আবেদন নেই।</td></tr>';
+        }
+      }
+
+      if(isSupervisor()){
+        const demandBody=$('demandRows');
+        if(demandBody){
+          const rows=(db.demands||[]).filter(x=>{
+            const assigned=Array.isArray(x.assignedSupervisorEins)?x.assignedSupervisorEins.map(cleanEin):String(x.assignedSupervisorEin||'').split(',').map(cleanEin);
+            const recs=Array.isArray(x.supervisorRecommendations)?x.supervisorRecommendations:[];
+            return x.status==='Pending'&&assigned.includes(ownSupervisorEin())&&!recs.some(r=>cleanEin(r.ein)===ownSupervisorEin());
+          });
+          demandBody.innerHTML=rows.map((x,i)=>`<tr><td>${i+1}</td><td><strong>${x.date||''}</strong><br>${typeof formatEmpBadge==='function'?formatEmpBadge(x.requesterName,x.requesterEin):`${x.requesterName} (${x.requesterEin})`}</td><td>${x.details||''}</td><td><span class="muted">সুপারিশ বাকি</span></td><td>${typeof pill==='function'?pill(x.status):x.status}</td><td><button type="button" class="success" onclick="openDemandSupModal('${x.id}')">সুপারিশ ও মন্তব্য</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">আপনার Worker Flow-তে কোনো চাহিদা পাঠানো হয়নি।</td></tr>';
+        }
+      }
+      if(isAdmin())renderSupervisorManagerPanel();
+      syncSupervisorSelfDepositUI();
+      syncDirectDepositAdminButtons();
+      return result;
+    };
+  }
+
+  // Run the UI adjustment after the existing dynamic clothing-page handlers.
+  ['tabclothingDepositMain','tabWorkerFlowBtn'].forEach(id=>{
+    $(id)?.addEventListener('click',()=>{syncSupervisorSelfDepositUI();syncDirectDepositAdminButtons();if(isAdmin())renderSupervisorManagerPanel();});
+  });
+  const oldClothingModule=window.renderClothingModule;
+  if(typeof oldClothingModule==='function'&&!window.__targetClothingRenderWrapped){
+    window.__targetClothingRenderWrapped=true;
+    window.renderClothingModule=function(){
+      const result=oldClothingModule.apply(this,arguments);
+      syncSupervisorSelfDepositUI();syncDirectDepositAdminButtons();
+      return result;
+    };
+  }
+  if(isAdmin())renderSupervisorManagerPanel();
+  syncSupervisorSelfDepositUI();
+})();
+</script>
+
 </body>
 </html>
