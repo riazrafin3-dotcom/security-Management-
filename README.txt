@@ -1,0 +1,2 @@
+Security Management PWA
+Upload the five application files (index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png) together to an HTTPS GitHub Pages folder. For a separate test, use a new folder rather than replacing the existing site. Open its URL in Chrome and choose Install app / Add to Home screen. Existing Firebase connection is unchanged: actions may modify LIVE data. Internet is required. Back up the original files first. iPhone: Safari > Share > Add to Home Screen.
