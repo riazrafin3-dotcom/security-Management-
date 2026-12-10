@@ -1,0 +1,3 @@
+Security Management Test
+Firebase project: security-management-test
+This folder is separate from the live app and database.
