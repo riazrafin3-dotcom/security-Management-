@@ -81,6 +81,43 @@ const opsItem = text => {
   li.textContent=text;
   return li;
 };
+function renderStaffTable(id, columns, rows) {
+  let container = $(id);
+  if (container.tagName === 'UL') {
+    const wrapper = document.createElement('div');
+    wrapper.id = id;
+    wrapper.style.overflowX = 'auto';
+    container.replaceWith(wrapper);
+    container = wrapper;
+  }
+  const table = document.createElement('table');
+  table.style.cssText = 'width:100%;border-collapse:collapse;text-align:left';
+  const heading = table.createTHead().insertRow();
+  for (const label of columns) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.style.cssText = 'padding:8px;background:#e2edff;border:1px solid #b7c6e2';
+    cell.textContent = label;
+    heading.append(cell);
+  }
+  const body = table.createTBody();
+  for (const [index, values] of rows.entries()) {
+    const row = body.insertRow();
+    for (const value of [new Intl.NumberFormat('bn-BD').format(index + 1), ...values]) {
+      const cell = row.insertCell();
+      cell.style.cssText = 'padding:8px;border:1px solid #b7c6e2';
+      if (value instanceof Node) cell.append(value);
+      else cell.textContent = value == null || value === '' ? '—' : String(value);
+    }
+  }
+  if (!rows.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = columns.length;
+    cell.textContent = 'কোনো তথ্য পাওয়া যায়নি।';
+    cell.style.padding = '8px';
+  }
+  container.replaceChildren(table);
+}
 async function refreshOperations() {
   const chartPath = session.role === 'supervisor' ? 'views/supervisorDuties/'+session.ein : 'views/publicDuties';
   const chartQuery = opsAccess(chartPath).catch(async error => {
@@ -97,8 +134,9 @@ async function refreshOperations() {
   else if (session.role==='supervisor') queries.push(opsAccess('requests/'+operationsUid));
   else queries.push(opsAccess('views/duties/'+session.ein),opsAccess('punches/'+session.ein),opsAccess('views/offdays/'+session.ein),opsAccess('views/personal/'+session.ein));
   const [chart,guardStock,centralStock,scoped,punches,offdays,personal]=await Promise.all(queries);
-  $('opsChart').replaceChildren(...operationsRows(chart).sort((a,b)=>String(b.date).localeCompare(a.date)).map(row=>
-    opsItem([row.date,row.shift,row.name,row.ein,row.place].join(' · '))));
+  const chartRows = operationsRows(chart).sort((a,b)=>String(b.date).localeCompare(a.date));
+  renderStaffTable('opsChart', ['ক্রম','তারিখ','শিফট','কর্মীর নাম','EIN','পোস্ট'],
+    chartRows.map(row=>[row.date,row.shift,row.name,row.ein,row.place]));
   $('opsBalances').replaceChildren(...[...operationsRows(guardStock),...operationsRows(centralStock)].map(row=>
     opsItem(row.item+(row.location?' · '+row.location:'')+' · '+row.qty)));
   if (session.role==='employee') {
@@ -113,18 +151,19 @@ async function refreshOperations() {
       $('opsPersonalUniforms').replaceChildren();
     }
     $('opsOffdays').replaceChildren(...operationsRows(offdays).map(row=>opsItem(row.weekday)));
-    $('opsPunches').replaceChildren(...Object.entries(scoped||{}).map(([id,row])=>{
+    const punchRows = Object.entries(scoped||{}).map(([id,row])=>{
       const recorded=punches?.[id];
       const hasIn=Boolean(row.checkInTime||recorded?.in);
       const hasOut=Boolean(row.checkOutTime||recorded?.out);
       const now=Date.now();
-      const li=opsItem([row.date,row.place,hasIn?'উপস্থিত':'হাজিরা বাকি',hasOut?'ডিউটি শেষ':'আউট বাকি'].join(' · '));
+      const actions = document.createElement('div');
       if(!row.final && now>=row.start){
-        if(!hasIn&&now<row.inBefore)addButton(li,'উপস্থিতি দিন',()=>submitOperationsPunch(id,'in'));
-        if(hasIn&&!hasOut&&now<row.outBefore)addButton(li,'ডিউটি শেষ',()=>submitOperationsPunch(id,'out'));
+        if(!hasIn&&now<row.inBefore)addButton(actions,'উপস্থিতি দিন',()=>submitOperationsPunch(id,'in'));
+        if(hasIn&&!hasOut&&now<row.outBefore)addButton(actions,'ডিউটি শেষ',()=>submitOperationsPunch(id,'out'));
       }
-      return li;
-    }));
+      return [row.date,row.place,hasIn?'উপস্থিত':'হাজিরা বাকি',hasOut?'ডিউটি শেষ':'আউট বাকি',actions];
+    });
+    renderStaffTable('opsPunches', ['ক্রম','তারিখ','পোস্ট','হাজিরা','ডিউটি শেষ','কাজ'], punchRows);
     return;
   }
   const groups=session.role==='admin'?Object.entries(scoped||{}):[[operationsUid,scoped||{}]];
