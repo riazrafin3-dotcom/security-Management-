@@ -28,10 +28,6 @@
   .staff-punch{background:#e2edff;border:1px solid #8bbaff;border-radius:10px;padding:12px 16px}
   .staff-punch h2{color:var(--navy);font-size:14px;margin:0}
   .staff-punch p{color:#334155;margin:3px 0}
-  .staff-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;margin:16px 0}
-  .staff-cards button{background:var(--card);color:var(--navy);border:1px solid #a9c5ff;text-align:center;min-height:82px;margin:0;font-weight:700}
-  .staff-cards button:hover{border-color:var(--blue)}
-  .staff-cards output{display:block;font-size:22px;margin-top:4px}
   #staffHomeAttendance button{background:#15803d;margin-inline:6px}
   #staffHomeAttendance button:nth-of-type(2){background:#7e22ce}
   form{margin:0 0 14px}
@@ -83,13 +79,6 @@
 <section id="staffHome" hidden aria-label="হোম ও হাজিরা">
   <div class="staff-punch"><h2>আজকের রিয়েল-টাইম হাজিরা ও ডিউটি শেষ</h2>
   <p id="staffHomeDate"></p><div id="staffHomeAttendance"></div></div>
-  <div id="staffHomeCards" class="staff-cards">
-    <button type="button" data-page="chart">প্রকাশিত ডিউটি চার্ট<output id="staffChartCount">—</output></button>
-    <button type="button" data-page="leave">ছুটি ও অফডে</button>
-    <button type="button" data-page="uniform">পোশাক</button>
-    <button type="button" data-page="deposit">পোশাক জমা</button>
-    <button type="button" data-page="demand">চাহিদা</button>
-  </div>
 </section>
 <div id="staffApplications" hidden>
 <section id="work" hidden>
@@ -328,10 +317,6 @@
     if (button && !button.hidden) openPage(button.dataset.page);
   };
   menu.addEventListener('click', onPageClick);
-  byId('staffHomeCards').addEventListener('click', onPageClick);
-  new MutationObserver(() => {
-    byId('staffChartCount').value = new Intl.NumberFormat('bn-BD').format(byId('opsChart').childElementCount);
-  }).observe(byId('opsChart'), {childList:true});
   byId('staffRefresh').onclick = () => {
     if (selectedPage === 'profile') byId('profileRefresh').click();
     else if (applications.has(selectedPage) && selectedPage !== 'leave') byId('load').click();
