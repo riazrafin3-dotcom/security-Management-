@@ -1,26 +1,72 @@
 <!doctype html>
 <html lang="bn">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Security Management | আবেদন পরীক্ষা</title>
+<title>সিকিউরিটি ম্যানেজমেন্ট</title>
 <style>
-[hidden]{display:none!important}
-body{font:16px system-ui,sans-serif;background:#eef2f7;color:#162b43;padding:24px;max-width:860px;margin:auto}
-form,section{background:white;padding:18px;margin:14px 0;border-radius:8px}label{display:block;margin-top:8px}
-input,select,textarea,button{font:inherit;padding:7px;margin:4px 0}button{cursor:pointer}button:disabled{cursor:wait}
-fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(500px,90%)}
+  :root{color:#121d42;background:#edf1ff;font:16px system-ui,sans-serif}
+  *{box-sizing:border-box}
+  [hidden],.outside-page{display:none!important}
+  body{margin:0}
+  .staff-header{background:#302d75;color:white;border-bottom:3px solid #7770dc}
+  .staff-tools{display:flex;justify-content:flex-end;gap:8px;padding:6px 16px}
+  .staff-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:20px 24px;background:linear-gradient(120deg,#191745,#34317b)}
+  .staff-banner h1{font-size:clamp(1.25rem,3vw,1.8rem);margin:0}
+  .staff-banner p{margin:0}
+  .staff-menu{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px}
+  .staff-menu button{background:transparent;color:white;border:0;padding:8px 12px}
+  .staff-menu button[aria-current=page]{background:#443bb2}
+  main{width:min(1480px,calc(100% - 28px));margin:18px auto 40px}
+  section,.panel{background:white;border:1px solid #a9c5ff;border-radius:10px;padding:16px;margin:0 0 14px}
+  #staffHome{background:#e2edff}
+  form{margin:0 0 14px}
+  section form{padding:14px 0}
+  h2,h3{margin:8px 0 12px}
+  label{display:block;margin-top:8px}
+  input,select,textarea,button{font:inherit;padding:8px;margin:4px 0;border:1px solid #b7c6e2;border-radius:6px;max-width:100%}
+  input,select,textarea{background:white;color:#121d42}
+  button{background:#302d75;color:white;border:0;cursor:pointer}
+  button:disabled{cursor:wait;opacity:.6}
+  #logout{background:#a51c26}
+  #staffRefresh{background:#e7edfa;color:#121d42}
+  fieldset{border:0;padding:0}li{margin:12px 0}
+  textarea{display:block;width:min(620px,100%)}
+  #login{max-width:440px;margin:12vh auto 14px;padding:20px;background:white;border:1px solid #a9c5ff;border-radius:10px}
+  #login input:not([type=checkbox]){display:block;width:100%}
+  #staffNotice{border:1px solid #b7c6e2;border-radius:12px;padding:20px;width:min(720px,calc(100% - 24px));color:#121d42}
+  #staffNotice::backdrop{background:#11182b99}
+  @media(max-width:650px){.staff-menu{padding-inline:8px;gap:2px}.staff-menu button{font-size:.9rem;padding:6px 8px}main{width:calc(100% - 18px)}section{padding:12px}.staff-banner{padding:14px}}
 </style></head>
 <body>
-<h1>চাহিদা, ছুটি ও পোশাক জমা</h1>
-<p>Firebase আবেদন ও অনুমোদন</p>
+<header id="staffHeader" class="staff-header" hidden>
+  <div class="staff-tools"><button id="staffRefresh" type="button">রিফ্রেশ</button><button id="logout" type="button">লগআউট</button></div>
+  <div class="staff-banner"><h1>সিকিউরিটি ম্যানেজমেন্ট</h1><p id="staffIdentity"></p></div>
+  <nav class="staff-menu" id="staffMenu" aria-label="প্রধান মেনু">
+    <button type="button" data-page="home">হোম ও হাজিরা</button>
+    <button type="button" data-page="duty" data-supervisor>ডিউটি ও অতিরিক্ত ডিউটি</button>
+    <button type="button" data-page="chart">প্রকাশিত চার্ট</button>
+    <button type="button" data-page="leave">ছুটি ও অফডে</button>
+    <button type="button" data-page="stock">পোশাক ও সেন্ট্রাল স্টক</button>
+    <button type="button" data-page="demand">চাহিদা</button>
+    <button type="button" data-page="deposit">পোশাক জমা</button>
+    <button type="button" data-page="profile">কর্মীর ব্যক্তিগত তথ্য</button>
+    <button type="button" data-page="setup" data-admin>আবেদন ও সেটআপ</button>
+  </nav>
+</header>
+<main>
 <form id="login">
-<label for="ein">EIN বা অ্যাডমিন কোড</label><input id="ein" placeholder="EIN বা অ্যাডমিন কোড" required>
+<h2>নিরাপদ প্রবেশ</h2>
+<label for="ein">আইডি</label><input id="ein" placeholder="আইডি" required>
 <label for="password">পাসওয়ার্ড</label><input id="password" type="password" required>
 <button>লগইন</button>
 </form>
 <p id="status" role="status"></p>
+<section id="staffHome" hidden><h2>হোম ও হাজিরা</h2>
+<p>আজকের রিয়েল-টাইম হাজিরা ও ডিউটি শেষ</p>
+<p id="staffHomeDate"></p><div id="staffHomeAttendance"></div></section>
+<div id="staffApplications" hidden>
 <section id="work" hidden>
-<button id="logout" type="button">লগআউট</button> <a href="./index.html">মূল অ্যাপ</a>
-<label for="type">আবেদনের ধরন</label><select id="type"><option value="demand">চাহিদা</option><option value="leave">ছুটি</option><option value="deposit">পোশাক জমা</option></select>
+<h2 id="staffApplicationTitle">আবেদন</h2>
+<div id="staffRequestType"><label for="type">আবেদনের ধরন</label><select id="type"><option value="demand">চাহিদা</option><option value="leave">ছুটি</option><option value="deposit">পোশাক জমা</option></select></div>
 <label for="subject">আবেদনকারীর EIN</label><input id="subject" pattern="[0-9]{1,20}">
 <button id="load" type="button">আবেদন দেখুন</button>
 <form id="request">
@@ -54,16 +100,18 @@ fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(50
 <button>অনুমোদন নিশ্চিত করুন</button>
 </form>
 </section>
+</div>
+<div id="staffOperations" hidden>
 <section id="operations" hidden>
 <h2>ডিউটি, হাজিরা ও স্টক</h2>
 <button id="opsRefresh" type="button">তালিকা রিফ্রেশ</button>
-<div id="opsAdmin" hidden>
+<div id="opsAdmin" data-area="duty stock" hidden>
 <button id="opsSync" type="button">মূল অ্যাপের ডিউটি, হাজিরা ও স্টক সমন্বয় করুন</button>
 <form id="opsDecision" hidden><label for="opsNote">অনুমোদনের মন্তব্য</label><textarea id="opsNote" required maxlength="1000"></textarea>
 <button>অপারেশন অনুমোদন নিশ্চিত করুন</button></form>
 </div>
 <div id="opsSupervisor" hidden>
-<form id="opsDuty">
+<form id="opsDuty" data-area="duty">
 <h3>ডিউটি এন্ট্রি</h3>
 <label for="opsDutyType">ডিউটির ধরন</label><select id="opsDutyType"><option value="General">জেনারেল</option><option value="Extra">অতিরিক্ত</option></select>
 <div id="opsExtraFields" hidden>
@@ -87,7 +135,7 @@ fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(50
 </details>
 <button>ডিউটি অনুমোদনের জন্য পাঠান</button>
 </form>
-<form id="opsStock">
+<form id="opsStock" data-area="stock">
 <h3>সেন্ট্রাল স্টক জমা ও স্থানান্তর</h3>
 <label for="opsAction">ধরন</label><select id="opsAction"><option value="Add">জমা</option><option value="Transfer">স্থানান্তর</option></select>
 <label for="opsItem">আইটেম</label><select id="opsItem"></select>
@@ -100,7 +148,7 @@ fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(50
 </div>
 <button>স্টক অনুমোদনের জন্য পাঠান</button>
 </form>
-<form id="opsGuardStock">
+<form id="opsGuardStock" data-area="stock">
 <h3>গার্ড পোশাক ও আইটেম স্টক ইন</h3>
 <label for="opsGuardItem">আইটেম</label><input id="opsGuardItem" maxlength="120" required>
 <label for="opsGuardQty">পরিমাণ</label><input id="opsGuardQty" type="number" min="1" step="1" value="1" required>
@@ -108,13 +156,13 @@ fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(50
 <label for="opsGuardCondition">ব্যবহারযোগ্যতা</label><select id="opsGuardCondition"><option value="usable">ব্যবহারযোগ্য</option><option value="unusable">অব্যবহারযোগ্য</option></select>
 <button>গার্ড স্টক ইন অনুমোদনের জন্য পাঠান</button>
 </form>
-<form id="opsOffday">
+<form id="opsOffday" data-area="leave">
 <h3>সাপ্তাহিক অফডে</h3>
 <label for="opsOffdayEin">কর্মীর EIN</label><input id="opsOffdayEin" pattern="[0-9]{1,20}" inputmode="numeric" required>
 <label for="opsWeekday">বার</label><select id="opsWeekday"></select>
 <button>অফডে অনুমোদনের জন্য পাঠান</button>
 </form>
-<form id="opsClothing">
+<form id="opsClothing" data-area="stock">
 <h3>পোশাক ইস্যু, হ্যান্ডওভার ও নষ্টকরণ</h3>
 <label for="opsClothingType">কাজের ধরন</label><select id="opsClothingType">
 <option value="guardIssue">ইস্যু</option><option value="handover">বিদায়ী কর্মীর হ্যান্ডওভার</option><option value="disposal">নষ্টকরণ</option>
@@ -131,7 +179,7 @@ fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(50
 <button>পোশাকের আবেদন অনুমোদনের জন্য পাঠান</button>
 </form>
 </div>
-<form id="opsSeparation" hidden>
+<form id="opsSeparation" data-area="stock" hidden>
 <h3>বিদায়ী কর্মীর পোশাক ও আইডি কার্ড গ্রহণ</h3>
 <label for="sepEin">বিদায়ী কর্মীর EIN</label><input id="sepEin" pattern="[0-9]{1,20}" inputmode="numeric" required>
 <label for="sepLocation">অবস্থান</label><input id="sepLocation" maxlength="120" required>
@@ -142,15 +190,17 @@ fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(50
 <div id="sepItems"></div><button id="sepAdd" type="button">আরও আইটেম</button>
 <button>বিদায়ী কর্মীর রসিদ জমা দিন</button>
 </form>
-<h3>অপারেশন আবেদন</h3><ul id="opsRequests"></ul>
-<div id="opsEmployee" hidden>
-<h3>নিজের হাজিরা</h3><ul id="opsPunches"></ul><h3>নিজের সাপ্তাহিক অফডে</h3><ul id="opsOffdays"></ul>
-<h3>নিজের ছুটির ব্যালেন্স</h3><p id="opsLeaveBalance"></p>
-<h3>নিজের কাছে ইস্যু করা পোশাক</h3><ul id="opsPersonalUniforms"></ul>
+<div data-area="duty stock"><h3>অপারেশন আবেদন</h3><ul id="opsRequests"></ul></div>
+<div id="opsEmployee" data-area="leave stock" hidden>
+<div id="staffAttendance"><h3>নিজের হাজিরা</h3><ul id="opsPunches"></ul></div><div data-area="leave"><h3>নিজের সাপ্তাহিক অফডে</h3><ul id="opsOffdays"></ul></div>
+<div data-area="leave"><h3>নিজের ছুটির ব্যালেন্স</h3><p id="opsLeaveBalance"></p></div>
+<div data-area="stock"><h3>নিজের কাছে ইস্যু করা পোশাক</h3><ul id="opsPersonalUniforms"></ul></div>
 </div>
-<h3>অনুমোদিত ডিউটি চার্ট</h3><ul id="opsChart"></ul>
-<h3>লাইভ স্টক</h3><ul id="opsBalances"></ul>
+<div data-area="chart"><h3>অনুমোদিত ডিউটি চার্ট</h3><ul id="opsChart"></ul></div>
+<div data-area="stock"><h3>লাইভ স্টক</h3><ul id="opsBalances"></ul></div>
 </section>
+</div>
+<div id="staffProfile" hidden>
 <section id="profileSection" hidden>
 <h2>কর্মীর ব্যক্তিগত তথ্য</h2>
 <p id="profileStatus"></p>
@@ -169,6 +219,7 @@ fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(50
 <ul id="emergencyRows"></ul>
 </div>
 </section>
+</div>
 <dialog id="staffNotice">
 <h2>শিফট বার্তা</h2><p id="staffNoticeText" style="font-weight:900;color:#9b1c1c;background:#fff4b8;border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere"></p>
 <video id="staffNoticeVideo" playsinline style="max-width:100%;max-height:65vh"></video>
@@ -176,6 +227,7 @@ fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(50
 <p id="staffNoticeState" role="status"></p>
 <button id="staffNoticeDone" type="button">বার্তা দেখেছি</button>
 </dialog>
+<div id="staffSetup" hidden>
 <section id="setup" hidden>
 <h2>কর্মীর Firebase অ্যাকাউন্ট ও সুপারিশকারী</h2>
 <form id="provisionAccount">
@@ -200,8 +252,69 @@ fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(50
 <button>সুপারিশকারী সংরক্ষণ</button>
 </form>
 </section>
+</div>
+</main>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script><script src="apply-decision.js"></script><script src="operations.js"></script><script src="requests.js"></script><script src="operations-page.js"></script><script src="provision.js"></script><script src="staff-extras.js"></script>
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const menu = byId('staffMenu');
+  const applications = new Set(['leave','demand','deposit']);
+  const operationsPages = new Set(['duty','chart','leave','stock']);
+  const sections = document.querySelectorAll('#staffOperations [data-area]');
+  const labels = { home:'হোম ও হাজিরা', duty:'ডিউটি ও অতিরিক্ত ডিউটি', chart:'প্রকাশিত চার্ট', leave:'ছুটি ও অফডে', stock:'পোশাক ও সেন্ট্রাল স্টক' };
+  let selectedPage;
+
+  function openPage(page) {
+    if (!session || selectedPage === page) return;
+    selectedPage = page;
+    byId('status').textContent = '';
+    const isApplication = applications.has(page);
+    byId('staffHome').hidden = page !== 'home';
+    byId('staffApplications').hidden = !isApplication && page !== 'setup';
+    byId('staffOperations').hidden = !operationsPages.has(page);
+    byId('staffProfile').hidden = page !== 'profile';
+    byId('staffSetup').hidden = page !== 'setup';
+    byId('staffRequestType').hidden = page !== 'setup';
+    byId('operations').querySelector('h2').textContent = labels[page] || '';
+    for (const section of sections) section.classList.toggle('outside-page', !section.dataset.area.split(' ').includes(page));
+    for (const button of menu.querySelectorAll('button')) {
+      if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+    if (isApplication) {
+      const type = byId('type');
+      type.value = page;
+      byId('staffApplicationTitle').textContent = type.selectedOptions[0].textContent;
+      byId('subject').value = session.ein;
+      updateForm();
+    }
+    if (page === 'setup') byId('staffApplicationTitle').textContent = 'আবেদন ও অনুমোদন';
+  }
+
+  menu.addEventListener('click', event => {
+    const button = event.target.closest('button[data-page]');
+    if (button && !button.hidden) openPage(button.dataset.page);
+  });
+  byId('staffRefresh').onclick = () => {
+    if (selectedPage === 'profile') byId('profileRefresh').click();
+    else if (applications.has(selectedPage) && selectedPage !== 'leave') byId('load').click();
+    else byId('opsRefresh').click();
+  };
+  window.addEventListener('security-session-start', () => {
+    const role = {employee:'কর্মী',supervisor:'সুপারভাইজার',admin:'অ্যাডমিন'}[session.role];
+    byId('staffIdentity').textContent = [role,session.name,'EIN '+session.ein].filter(Boolean).join(' · ');
+    for (const button of menu.querySelectorAll('[data-supervisor]')) button.hidden = session.role === 'employee';
+    for (const button of menu.querySelectorAll('[data-admin]')) button.hidden = session.role !== 'admin';
+    byId('staffHeader').hidden = false;
+    byId('staffHomeDate').textContent = new Intl.DateTimeFormat('bn-BD', { dateStyle:'full', timeZone:'Asia/Dhaka' }).format(new Date());
+    if (session.role === 'employee') byId('staffHomeAttendance').append(byId('staffAttendance'));
+    else byId('staffAttendance').hidden = true;
+    openPage(session.role === 'admin' ? 'setup' : 'home');
+  });
+})();
+</script>
 </body></html>
