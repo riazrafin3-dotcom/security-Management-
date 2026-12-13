@@ -3,21 +3,34 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>সিকিউরিটি ম্যানেজমেন্ট</title>
 <style>
-  :root{color:#121d42;background:#edf1ff;font:16px system-ui,sans-serif}
+  :root{--nav-bg:#312e81;--navy:#1e1b4b;--blue:#4338ca;--card:#fff;--line:#c7d2fe;color:#0f172a;background:#eef2ff;font:13.5px "Segoe UI",Tahoma,sans-serif}
   *{box-sizing:border-box}
   [hidden],.outside-page{display:none!important}
   body{margin:0}
-  .staff-header{background:#302d75;color:white;border-bottom:3px solid #7770dc}
-  .staff-tools{display:flex;justify-content:flex-end;gap:8px;padding:6px 16px}
-  .staff-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:20px 24px;background:linear-gradient(120deg,#191745,#34317b)}
-  .staff-banner h1{font-size:clamp(1.25rem,3vw,1.8rem);margin:0}
-  .staff-banner p{margin:0}
+  .staff-header{background:var(--nav-bg);color:white}
+  .staff-tools{display:flex;justify-content:flex-end;gap:8px;padding:4px 14px}
+  .staff-tools button{min-height:44px;margin:0}
+  .staff-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;min-height:115px;padding:20px 24px;border-bottom:3px solid #818cf8;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 50%,#0f172a 100%) center/contain}
+  .staff-banner h1{background:#1d4ed8;color:white;padding:6px 14px;border-radius:6px;font-size:clamp(1.15rem,2.35vw,22px);font-weight:800;line-height:1.35;letter-spacing:.4px;text-shadow:0 1px 2px #0006;margin:0}
+  .staff-banner p{margin:0;background:#ffffff24;border:1px solid #ffffff38;border-radius:6px;padding:5px 10px;font-size:12.5px}
+  .staff-role{display:grid;gap:6px;min-width:min(290px,100%)}
+  .staff-role output{background:white;color:#0f172a;border:1px solid #475569;border-radius:6px;padding:7px 10px}
   .staff-menu{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px}
-  .staff-menu button{background:transparent;color:white;border:0;padding:8px 12px}
-  .staff-menu button[aria-current=page]{background:#443bb2}
-  main{width:min(1480px,calc(100% - 28px));margin:18px auto 40px}
+  .staff-menu button{background:transparent;color:#e2e8f0;border:0;font-size:13px;font-weight:600;padding:8px 13px;border-radius:6px;margin:0}
+  .staff-menu button:hover{background:#ffffff16;color:white}
+  .staff-menu button[aria-current=page]{background:var(--blue);color:white;box-shadow:0 2px 6px #1d4ed859}
+  main{max-width:1360px;margin:16px auto;padding:0 14px}
   section,.panel{background:white;border:1px solid #a9c5ff;border-radius:10px;padding:16px;margin:0 0 14px}
-  #staffHome{background:#e2edff}
+  #staffHome{background:transparent;border:0;padding:0}
+  .staff-punch{background:#e2edff;border:1px solid #8bbaff;border-radius:10px;padding:12px 16px}
+  .staff-punch h2{color:var(--navy);font-size:14px;margin:0}
+  .staff-punch p{color:#334155;margin:3px 0}
+  .staff-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;margin:16px 0}
+  .staff-cards button{background:var(--card);color:var(--navy);border:1px solid #a9c5ff;text-align:center;min-height:82px;margin:0;font-weight:700}
+  .staff-cards button:hover{border-color:var(--blue)}
+  .staff-cards output{display:block;font-size:22px;margin-top:4px}
+  #staffHomeAttendance button{background:#15803d;margin-inline:6px}
+  #staffHomeAttendance button:nth-of-type(2){background:#7e22ce}
   form{margin:0 0 14px}
   section form{padding:14px 0}
   h2,h3{margin:8px 0 12px}
@@ -39,14 +52,18 @@
 <body>
 <header id="staffHeader" class="staff-header" hidden>
   <div class="staff-tools"><button id="staffRefresh" type="button">রিফ্রেশ</button><button id="logout" type="button">লগআউট</button></div>
-  <div class="staff-banner"><h1>সিকিউরিটি ম্যানেজমেন্ট</h1><p id="staffIdentity"></p></div>
+  <div class="staff-banner">
+    <h1>“সততার সাথে কোনো আপোষ নাই , নিরাপত্তায় কোনো ক্লান্তি নাই ”</h1>
+    <div class="staff-role"><p id="staffIdentity"></p><output id="staffRole"></output></div>
+  </div>
   <nav class="staff-menu" id="staffMenu" aria-label="প্রধান মেনু">
     <button type="button" data-page="home">হোম ও হাজিরা</button>
     <button type="button" data-page="duty" data-supervisor>ডিউটি ও অতিরিক্ত ডিউটি</button>
     <button type="button" data-page="chart">প্রকাশিত চার্ট</button>
     <button type="button" data-page="leave">ছুটি ও অফডে</button>
-    <button type="button" data-page="stock">পোশাক ও সেন্ট্রাল স্টক</button>
-    <button type="button" data-page="demand">চাহিদা</button>
+    <button type="button" data-page="uniform">পোশাক</button>
+    <button type="button" data-page="stock" data-supervisor>সেন্ট্রাল স্টক</button>
+    <button type="button" data-page="demand">চাহিদা (Demand)</button>
     <button type="button" data-page="deposit">পোশাক জমা</button>
     <button type="button" data-page="profile">কর্মীর ব্যক্তিগত তথ্য</button>
     <button type="button" data-page="setup" data-admin>আবেদন ও সেটআপ</button>
@@ -60,9 +77,17 @@
 <button>লগইন</button>
 </form>
 <p id="status" role="status"></p>
-<section id="staffHome" hidden><h2>হোম ও হাজিরা</h2>
-<p>আজকের রিয়েল-টাইম হাজিরা ও ডিউটি শেষ</p>
-<p id="staffHomeDate"></p><div id="staffHomeAttendance"></div></section>
+<section id="staffHome" hidden aria-label="হোম ও হাজিরা">
+  <div class="staff-punch"><h2>আজকের রিয়েল-টাইম হাজিরা ও ডিউটি শেষ</h2>
+  <p id="staffHomeDate"></p><div id="staffHomeAttendance"></div></div>
+  <div id="staffHomeCards" class="staff-cards">
+    <button type="button" data-page="chart">প্রকাশিত ডিউটি চার্ট<output id="staffChartCount">—</output></button>
+    <button type="button" data-page="leave">ছুটি ও অফডে</button>
+    <button type="button" data-page="uniform">পোশাক</button>
+    <button type="button" data-page="deposit">পোশাক জমা</button>
+    <button type="button" data-page="demand">চাহিদা</button>
+  </div>
+</section>
 <div id="staffApplications" hidden>
 <section id="work" hidden>
 <h2 id="staffApplicationTitle">আবেদন</h2>
@@ -105,7 +130,7 @@
 <section id="operations" hidden>
 <h2>ডিউটি, হাজিরা ও স্টক</h2>
 <button id="opsRefresh" type="button">তালিকা রিফ্রেশ</button>
-<div id="opsAdmin" data-area="duty stock" hidden>
+<div id="opsAdmin" data-area="duty stock uniform" hidden>
 <button id="opsSync" type="button">মূল অ্যাপের ডিউটি, হাজিরা ও স্টক সমন্বয় করুন</button>
 <form id="opsDecision" hidden><label for="opsNote">অনুমোদনের মন্তব্য</label><textarea id="opsNote" required maxlength="1000"></textarea>
 <button>অপারেশন অনুমোদন নিশ্চিত করুন</button></form>
@@ -148,7 +173,7 @@
 </div>
 <button>স্টক অনুমোদনের জন্য পাঠান</button>
 </form>
-<form id="opsGuardStock" data-area="stock">
+<form id="opsGuardStock" data-area="uniform">
 <h3>গার্ড পোশাক ও আইটেম স্টক ইন</h3>
 <label for="opsGuardItem">আইটেম</label><input id="opsGuardItem" maxlength="120" required>
 <label for="opsGuardQty">পরিমাণ</label><input id="opsGuardQty" type="number" min="1" step="1" value="1" required>
@@ -162,7 +187,7 @@
 <label for="opsWeekday">বার</label><select id="opsWeekday"></select>
 <button>অফডে অনুমোদনের জন্য পাঠান</button>
 </form>
-<form id="opsClothing" data-area="stock">
+<form id="opsClothing" data-area="uniform">
 <h3>পোশাক ইস্যু, হ্যান্ডওভার ও নষ্টকরণ</h3>
 <label for="opsClothingType">কাজের ধরন</label><select id="opsClothingType">
 <option value="guardIssue">ইস্যু</option><option value="handover">বিদায়ী কর্মীর হ্যান্ডওভার</option><option value="disposal">নষ্টকরণ</option>
@@ -179,7 +204,7 @@
 <button>পোশাকের আবেদন অনুমোদনের জন্য পাঠান</button>
 </form>
 </div>
-<form id="opsSeparation" data-area="stock" hidden>
+<form id="opsSeparation" data-area="uniform" hidden>
 <h3>বিদায়ী কর্মীর পোশাক ও আইডি কার্ড গ্রহণ</h3>
 <label for="sepEin">বিদায়ী কর্মীর EIN</label><input id="sepEin" pattern="[0-9]{1,20}" inputmode="numeric" required>
 <label for="sepLocation">অবস্থান</label><input id="sepLocation" maxlength="120" required>
@@ -190,14 +215,14 @@
 <div id="sepItems"></div><button id="sepAdd" type="button">আরও আইটেম</button>
 <button>বিদায়ী কর্মীর রসিদ জমা দিন</button>
 </form>
-<div data-area="duty stock"><h3>অপারেশন আবেদন</h3><ul id="opsRequests"></ul></div>
-<div id="opsEmployee" data-area="leave stock" hidden>
+<div data-area="duty stock uniform"><h3>অপারেশন আবেদন</h3><ul id="opsRequests"></ul></div>
+<div id="opsEmployee" data-area="leave uniform" hidden>
 <div id="staffAttendance"><h3>নিজের হাজিরা</h3><ul id="opsPunches"></ul></div><div data-area="leave"><h3>নিজের সাপ্তাহিক অফডে</h3><ul id="opsOffdays"></ul></div>
 <div data-area="leave"><h3>নিজের ছুটির ব্যালেন্স</h3><p id="opsLeaveBalance"></p></div>
-<div data-area="stock"><h3>নিজের কাছে ইস্যু করা পোশাক</h3><ul id="opsPersonalUniforms"></ul></div>
+<div data-area="uniform"><h3>নিজের কাছে ইস্যু করা পোশাক</h3><ul id="opsPersonalUniforms"></ul></div>
 </div>
 <div data-area="chart"><h3>অনুমোদিত ডিউটি চার্ট</h3><ul id="opsChart"></ul></div>
-<div data-area="stock"><h3>লাইভ স্টক</h3><ul id="opsBalances"></ul></div>
+<div data-area="stock uniform"><h3>লাইভ স্টক</h3><ul id="opsBalances"></ul></div>
 </section>
 </div>
 <div id="staffProfile" hidden>
@@ -263,9 +288,9 @@
   const byId = id => document.getElementById(id);
   const menu = byId('staffMenu');
   const applications = new Set(['leave','demand','deposit']);
-  const operationsPages = new Set(['duty','chart','leave','stock']);
+  const operationsPages = new Set(['duty','chart','leave','stock','uniform']);
   const sections = document.querySelectorAll('#staffOperations [data-area]');
-  const labels = { home:'হোম ও হাজিরা', duty:'ডিউটি ও অতিরিক্ত ডিউটি', chart:'প্রকাশিত চার্ট', leave:'ছুটি ও অফডে', stock:'পোশাক ও সেন্ট্রাল স্টক' };
+  const labels = { home:'হোম ও হাজিরা', duty:'ডিউটি ও অতিরিক্ত ডিউটি', chart:'প্রকাশিত চার্ট', leave:'ছুটি ও অফডে', stock:'সেন্ট্রাল স্টক', uniform:'পোশাক' };
   let selectedPage;
 
   function openPage(page) {
@@ -295,10 +320,15 @@
     if (page === 'setup') byId('staffApplicationTitle').textContent = 'আবেদন ও অনুমোদন';
   }
 
-  menu.addEventListener('click', event => {
+  const onPageClick = event => {
     const button = event.target.closest('button[data-page]');
     if (button && !button.hidden) openPage(button.dataset.page);
-  });
+  };
+  menu.addEventListener('click', onPageClick);
+  byId('staffHomeCards').addEventListener('click', onPageClick);
+  new MutationObserver(() => {
+    byId('staffChartCount').value = new Intl.NumberFormat('bn-BD').format(byId('opsChart').childElementCount);
+  }).observe(byId('opsChart'), {childList:true});
   byId('staffRefresh').onclick = () => {
     if (selectedPage === 'profile') byId('profileRefresh').click();
     else if (applications.has(selectedPage) && selectedPage !== 'leave') byId('load').click();
@@ -306,7 +336,8 @@
   };
   window.addEventListener('security-session-start', () => {
     const role = {employee:'কর্মী',supervisor:'সুপারভাইজার',admin:'অ্যাডমিন'}[session.role];
-    byId('staffIdentity').textContent = [role,session.name,'EIN '+session.ein].filter(Boolean).join(' · ');
+    byId('staffIdentity').textContent = [session.name,'EIN '+session.ein].filter(Boolean).join(' · ');
+    byId('staffRole').value = role;
     for (const button of menu.querySelectorAll('[data-supervisor]')) button.hidden = session.role === 'employee';
     for (const button of menu.querySelectorAll('[data-admin]')) button.hidden = session.role !== 'admin';
     byId('staffHeader').hidden = false;
