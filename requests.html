@@ -11,6 +11,9 @@
   .staff-tools{display:flex;justify-content:flex-end;gap:8px;padding:4px 14px}
   .staff-tools button{min-height:44px;margin:0}
   .staff-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;min-height:115px;padding:20px 24px;border-bottom:3px solid #818cf8;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 50%,#0f172a 100%) center/contain}
+  .staff-banner{position:relative}
+  .staff-banner.has-photo::before{content:"";position:absolute;inset:0;background:rgba(10,15,28,.55);pointer-events:none}
+  .staff-banner > *{position:relative}
   .staff-banner h1{background:#1d4ed8;color:white;padding:6px 14px;border-radius:6px;font-size:clamp(1.15rem,2.35vw,22px);font-weight:800;line-height:1.35;letter-spacing:.4px;text-shadow:0 1px 2px #0006;margin:0}
   .staff-banner p{margin:0;background:#ffffff24;border:1px solid #ffffff38;border-radius:6px;padding:5px 10px;font-size:12.5px}
   .staff-role{display:grid;gap:6px;min-width:min(290px,100%)}
@@ -341,6 +344,15 @@
     for (const button of menu.querySelectorAll('[data-supervisor]')) button.hidden = session.role === 'employee';
     for (const button of menu.querySelectorAll('[data-admin]')) button.hidden = session.role !== 'admin';
     byId('staffHeader').hidden = false;
+    const banner = document.querySelector('.staff-banner');
+    void database.ref('shakti_erp_db/securitySettings/headerPhoto').get().then(snapshot => {
+      const photo = snapshot.val();
+      if (typeof photo === 'string' && /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(photo)) {
+        banner.style.backgroundImage = 'url('+JSON.stringify(photo)+')';
+        banner.classList.add('has-photo');
+      }
+    }).catch(() => {});
+
     byId('staffHomeDate').textContent = new Intl.DateTimeFormat('bn-BD', { dateStyle:'full', timeZone:'Asia/Dhaka' }).format(new Date());
     if (session.role === 'employee') byId('staffHomeAttendance').append(byId('staffAttendance'));
     else byId('staffAttendance').hidden = true;

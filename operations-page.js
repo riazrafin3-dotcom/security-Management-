@@ -82,7 +82,16 @@ const opsItem = text => {
   return li;
 };
 async function refreshOperations() {
-  const queries=[opsAccess('views/publicDuties'),opsAccess('views/stock/guard'),
+  const chartPath = session.role === 'supervisor' ? 'views/supervisorDuties/'+session.ein : 'views/publicDuties';
+  const chartQuery = opsAccess(chartPath).catch(async error => {
+    if (session.role !== 'supervisor' || String(error.code).toLowerCase() !== 'permission_denied') throw error;
+    const [chart, assigned] = await Promise.all([
+      opsAccess('views/publicDuties'),
+      opsAccess('views/assignments/'+session.ein)
+    ]);
+    return operationsRows(chart).filter(row=>row.ein===session.ein || assigned?.[row.ein]===true);
+  });
+  const queries=[chartQuery,opsAccess('views/stock/guard'),
     session.role==='employee' ? Promise.resolve(null) : opsAccess('views/stock/central')];
   if (session.role==='admin') queries.push(opsAccess('requests'));
   else if (session.role==='supervisor') queries.push(opsAccess('requests/'+operationsUid));

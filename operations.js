@@ -84,7 +84,8 @@ function operationsEmployeeBalances(legacy, accounts) {
     if(!ein || operationsRows(legacy.separated).some(row=>operationsEin(row.empId)===ein) || legacy.deletedEins?.[ein]?.deleted)continue;
     const profile=legacy.personalProfiles?.[ein];
     const joined=(!profile?.status||profile.status==='Approved')&&/^\d{4}-\d{2}-\d{2}$/.test(profile?.joined||'') ? profile.joined : '';
-    result[ein]={joined,leaveYears:{},items:[]};
+    const person=operationsRows(legacy.allowedEins).find(row=>operationsEin(row.ein)===ein);
+    result[ein]={name:person?.name||account.name||'',joined,leaveYears:{},items:[]};
   }
   for(const row of operationsRows(legacy.leaves)){
     const holder=result[operationsEin(row.empId)];
@@ -160,7 +161,16 @@ function syncOperationsState(data) {
     const ein=operationsEin(row.empId), id=String(row.id ?? '');
     if(ein && /^\d+$/.test(id)) (offdays[ein] ||= {})[id]={weekday:row.englishDay};
   }
-  operations.views={duties,publicDuties,offdays,personal:operationsEmployeeBalances(legacy,access.accounts),stock:operationsStock(legacy),assignments:operationsAssignments(legacy),separationAssignments:operationsAssignments(legacy,true),
+  const assignments = operationsAssignments(legacy);
+  const supervisorDuties = {};
+  for (const account of operationsRows(access.accounts)) {
+    if (account.role !== 'supervisor' || account.active !== true) continue;
+    const ein = operationsEin(account.ein);
+    if (!ein) continue;
+    supervisorDuties[ein] = Object.fromEntries(Object.entries(publicDuties).filter(([,row])=>
+      row.ein === ein || assignments[ein]?.[row.ein] === true));
+  }
+  operations.views={duties,publicDuties,supervisorDuties,offdays,personal:operationsEmployeeBalances(legacy,access.accounts),stock:operationsStock(legacy),assignments,separationAssignments:operationsAssignments(legacy,true),
     backdate:Object.fromEntries(Object.entries(legacy.backdatePermissions||{}).filter(([ein,row])=>
       row?.active===true && operationsRows(legacy.allowedEins).some(permit=>operationsEin(permit.ein)===ein && permit.approved!==false) &&
       !operationsRows(legacy.separated).some(person=>operationsEin(person.empId)===ein)).map(([ein])=>[ein,true]))};
