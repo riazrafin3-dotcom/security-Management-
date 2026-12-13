@@ -623,7 +623,6 @@ body.dark-mode textarea:disabled {
     <div style="text-align:center;margin-bottom:12px;">
       <div style="font-size:12px;font-weight:700;color:#1d4ed8;letter-spacing:0.5px;">RESTRICTED OPERATIONAL ACCESS</div>
       <h2 style="border:none;padding:0;margin:4px 0 0;">নিরাপদ প্রবেশ</h2>
-      <small style="color:#64748b;">কর্মী ও সুপারভাইজার নিজের EIN দিন। অ্যাডমিন কোড 0009।</small>
     </div>
 
     <form id="gateAdminPanel" onsubmit="event.preventDefault(); submitGateAdminLogin();">
@@ -632,7 +631,7 @@ body.dark-mode textarea:disabled {
         <input id="gateAdminTargetEin" placeholder="যেকোনো কর্মীর EIN (নইলে খালি রাখুন)" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
       </div>
       <div class="field">
-        <label for="gateAdminId">EIN বা অ্যাডমিন কোড</label>
+        <label for="gateAdminId">লগইন আইডি</label>
         <input id="gateAdminId" inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20" autocomplete="username" required>
       </div>
       <div class="field">
@@ -2483,7 +2482,7 @@ async function submitGateAdminLogin() {
   const password = document.getElementById('gateAdminPass');
   const status = document.getElementById('gateAdminStatusMsg');
   if (!/^\d{1,20}$/.test(adminCode) || !password.value) {
-    status.textContent = 'সঠিক EIN বা অ্যাডমিন কোড ও পাসওয়ার্ড দিন।';
+    status.textContent = 'সঠিক লগইন আইডি ও পাসওয়ার্ড দিন।';
     return;
   }
   const attempt = ++pilotLoginAttempt;
