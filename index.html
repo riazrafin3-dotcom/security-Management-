@@ -622,56 +622,26 @@ body.dark-mode textarea:disabled {
   <div class="auth-gate-card">
     <div style="text-align:center;margin-bottom:12px;">
       <div style="font-size:12px;font-weight:700;color:#1d4ed8;letter-spacing:0.5px;">RESTRICTED OPERATIONAL ACCESS</div>
-      <h2 style="border:none;padding:0;margin:4px 0 0;">নিরাপদ প্রবেশ (EIN / PIN / Admin)</h2>
-      <small style="color:#64748b;">সবার জন্য উন্মুক্ত নয় — অনুমোদিত EIN ও নিজস্ব PIN অথবা অ্যাডমিন ক্রেডেনশিয়াল আবশ্যক</small>
+      <h2 style="border:none;padding:0;margin:4px 0 0;">নিরাপদ প্রবেশ</h2>
+      <small style="color:#64748b;">কর্মী ও সুপারভাইজার নিজের EIN দিন। অ্যাডমিন কোড 0009।</small>
     </div>
 
-    <p><a href="./requests.html">কর্মী / সুপারভাইজার EIN লগইন</a></p>
-    <div class="auth-mode-tabs hidden">
-      <button type="button" id="gateTabEmp" class="active" onclick="switchGateTab('emp')">কর্মী / সুপারভাইজার (EIN)</button>
-      <button type="button" id="gateTabAdmin" onclick="switchGateTab('admin')">অ্যাডমিন লগইন</button>
-    </div>
-
-    <div id="gateEmpPanel">
-      <div class="field">
-        <label>কর্মী / সুপারভাইজার আইডি (EIN) *</label>
-        <input id="gateEinInput" placeholder="আপনার EIN লিখুন (যেমন: 25048)" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
-      </div>
-      <div id="gateExistingPinBox" class="field">
-        <label>নিজস্ব PIN (৪–৬ সংখ্যা) *</label>
-        <input id="gatePinInput" type="password" maxlength="6" placeholder="আপনার ৪-৬ সংখ্যার PIN দিন" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
-      </div>
-      <div id="gateNewPinSetupBox" class="hidden" style="background:#eff6ff;border:1px solid #bfdbfe;padding:10px;border-radius:8px;margin-bottom:10px;">
-        <div style="font-size:12px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">প্রথম লগইন: আপনার পছন্দমতো ৪–৬ সংখ্যার নতুন PIN সেট করুন</div>
-        <div class="field" style="margin-bottom:6px;">
-          <label>নতুন PIN (৪–৬ সংখ্যা) *</label>
-          <input id="gateNewPin1" type="password" maxlength="6" placeholder="৪ থেকে ৬ সংখ্যার PIN" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
-        </div>
-        <div class="field" style="margin-bottom:0;">
-          <label>নতুন PIN পুনরায় দিন *</label>
-          <input id="gateNewPin2" type="password" maxlength="6" placeholder="PIN নিশ্চিত করুন" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
-        </div>
-      </div>
-      <div id="gateEmpStatusMsg" style="font-size:12px;color:#b91c1c;min-height:18px;margin-bottom:8px;font-weight:600;"></div>
-      <button type="button" class="primary" onclick="submitGateEmpLogin()">প্রবেশ করুন</button>
-    </div>
-
-    <div id="gateAdminPanel" class="hidden">
+    <form id="gateAdminPanel" onsubmit="event.preventDefault(); submitGateAdminLogin();">
       <div class="field hidden">
         <label>অ্যাডমিন আইডি বা কর্মী EIN</label>
         <input id="gateAdminTargetEin" placeholder="যেকোনো কর্মীর EIN (নইলে খালি রাখুন)" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
       </div>
       <div class="field">
-        <label>অ্যাডমিন কোড *</label>
-        <input id="gateAdminId" inputmode="numeric" maxlength="4" autocomplete="username" placeholder="0009">
+        <label for="gateAdminId">EIN বা অ্যাডমিন কোড</label>
+        <input id="gateAdminId" inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20" autocomplete="username" required>
       </div>
       <div class="field">
-        <label>অ্যাডমিন পাসওয়ার্ড *</label>
-        <input id="gateAdminPass" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড দিন">
+        <label for="gateAdminPass">পাসওয়ার্ড</label>
+        <input id="gateAdminPass" type="password" autocomplete="current-password" required>
       </div>
       <div id="gateAdminStatusMsg" style="font-size:12px;color:#b91c1c;min-height:18px;margin-bottom:8px;font-weight:600;"></div>
-      <button type="button" class="primary" style="background:#0f2544;" onclick="submitGateAdminLogin()">অ্যাডমিন হিসেবে প্রবেশ করুন</button>
-    </div>
+      <button type="submit" class="primary" style="background:#0f2544;">প্রবেশ করুন</button>
+    </form>
   </div>
 </div>
 
@@ -2505,72 +2475,6 @@ async function adminHardDeleteEmployeeEin(ein) {
   alert(`${label} ডিলিট করা হয়েছে। এই কর্মী আর প্রবেশ করতে পারবেন না; নতুন করে EIN সেট করে দিলে আবার প্রবেশ করতে পারবেন।`);
 }
 
-function switchGateTab(mode) {
-  mode = "admin";
-  const tabEmp = document.getElementById('gateTabEmp');
-  const tabAdm = document.getElementById('gateTabAdmin');
-  const pEmp = document.getElementById('gateEmpPanel');
-  const pAdm = document.getElementById('gateAdminPanel');
-  if (mode === 'admin') {
-    tabEmp.classList.remove('active');
-    tabAdm.classList.add('active');
-    pEmp.classList.add('hidden');
-    pAdm.classList.remove('hidden');
-  } else {
-    tabAdm.classList.remove('active');
-    tabEmp.classList.add('active');
-    pAdm.classList.add('hidden');
-    pEmp.classList.remove('hidden');
-  }
-}
-
-document.addEventListener('input', (e) => {
-  if (e.target && e.target.id === 'gateEinInput') {
-    refreshGateEinPinUi();
-  }
-});
-
-function refreshGateEinPinUi() {
-  ensureSecurityState();
-  const ein = (document.getElementById('gateEinInput')?.value || '').replace(/[^0-9]/g, '').trim();
-  const msgEl = document.getElementById('gateEmpStatusMsg');
-  const existingBox = document.getElementById('gateExistingPinBox');
-  const setupBox = document.getElementById('gateNewPinSetupBox');
-  if (!ein) {
-    if (msgEl) msgEl.textContent = '';
-    if (existingBox) existingBox.classList.remove('hidden');
-    if (setupBox) setupBox.classList.add('hidden');
-    return;
-  }
-  const loginBlockMsg = checkLoginBlockedByDeleteOrSuspend(ein);
-  if (loginBlockMsg) {
-    if (msgEl) msgEl.textContent = loginBlockMsg;
-    if (existingBox) existingBox.classList.remove('hidden');
-    if (setupBox) setupBox.classList.add('hidden');
-    return;
-  }
-  const elig = checkEinAccessEligibility(ein);
-  if (!elig.ok) {
-    if (msgEl) msgEl.textContent = elig.reason;
-    if (existingBox) existingBox.classList.remove('hidden');
-    if (setupBox) setupBox.classList.add('hidden');
-    return;
-  }
-  if (msgEl) msgEl.textContent = '';
-  const hasPin = Boolean(db.empPins[ein]);
-  if (hasPin) {
-    if (existingBox) existingBox.classList.remove('hidden');
-    if (setupBox) setupBox.classList.add('hidden');
-  } else {
-    if (existingBox) existingBox.classList.add('hidden');
-    if (setupBox) setupBox.classList.remove('hidden');
-  }
-}
-
-function submitGateEmpLogin() {
-  location.assign('./requests.html');
-}
-
 let pilotLoginInProgress = false;
 let pilotLoginAttempt = 0;
 async function submitGateAdminLogin() {
@@ -2578,14 +2482,24 @@ async function submitGateAdminLogin() {
   const adminCode = document.getElementById('gateAdminId').value.trim();
   const password = document.getElementById('gateAdminPass');
   const status = document.getElementById('gateAdminStatusMsg');
-  if (adminCode !== AUTHORIZED_ADMIN.id || !password.value) {
-    status.textContent = 'সঠিক অ্যাডমিন কোড ও পাসওয়ার্ড দিন।';
+  if (!/^\d{1,20}$/.test(adminCode) || !password.value) {
+    status.textContent = 'সঠিক EIN বা অ্যাডমিন কোড ও পাসওয়ার্ড দিন।';
     return;
   }
   const attempt = ++pilotLoginAttempt;
   pilotLoginInProgress = true;
   status.textContent = 'Firebase অ্যাকাউন্ট যাচাই হচ্ছে…';
   try {
+    if (adminCode !== AUTHORIZED_ADMIN.id) {
+      if (!/^\d{6}$/.test(password.value)) {
+        status.textContent = 'কর্মী ও সুপারভাইজারের ৬ সংখ্যার কোড দিন।';
+        return;
+      }
+      await adminAuth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+      await adminAuth.signInWithEmailAndPassword('ein-'+adminCode+'@security-management-183de.example', password.value);
+      location.assign('./requests.html');
+      return;
+    }
     await adminAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);
     const credential = await adminAuth.signInWithEmailAndPassword("riazshakti@gmail.com", password.value);
     if (attempt !== pilotLoginAttempt || credential.user.uid !== PILOT_ADMIN_UID) {
@@ -9486,7 +9400,6 @@ ensureExtendedModulesState();
 
 ensureSecurityState();
 applyVisualSettingsFromDb();
-refreshGateEinPinUi();
 render();
 
 // WORKER_FLOW_AND_DEMAND_PRIVACY_V1
@@ -12323,7 +12236,6 @@ const gate=$('mandatoryNotice'),v=$('ntPlayer'),done=$('ntDone'),play=$('ntPlay'
 <script src="operations.js"></script>
 <script src="operations-admin.js"></script>
 <script>
-switchGateTab('admin');
 adminAuth.onAuthStateChanged(user => {
   if (currentSessionUser.loggedIn && user?.uid !== PILOT_ADMIN_UID) logoutToAccessGate();
 });

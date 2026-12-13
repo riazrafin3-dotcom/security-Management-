@@ -55,19 +55,13 @@ function bindForm(id, task) {
   });
 }
 
-bindForm('login', async () => {
-  const identifier = $('ein').value.trim();
-  const email = identifier.includes('@') ? identifier : 'ein-'+identifier+'@security-management-183de.example';
-  const password = $('password').value;
-  $('password').value = '';
-  await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
-  const {user} = await auth.signInWithEmailAndPassword(email,password);
+async function openAccount(user, identifier) {
   let account;
   try {
     if (user.uid === firebaseAdminUid) account = {ein:'0009',role:'admin',active:true};
     else {
       account = await access('accounts/'+user.uid);
-      if (account?.active !== true || account.ein !== identifier || !['employee','supervisor'].includes(account.role)) {
+      if (account?.active !== true || user.email !== `ein-${account.ein}@security-management-183de.example` || (identifier && account.ein !== identifier) || !['employee','supervisor'].includes(account.role)) {
         throw Error('EIN যাচাই হয়নি।');
       }
     }
@@ -85,8 +79,28 @@ bindForm('login', async () => {
   updateForm();
   window.dispatchEvent(new Event('security-session-start'));
   return 'লগইন সফল হয়েছে।';
+}
+
+bindForm('login', async () => {
+  const identifier = $('ein').value.trim();
+  const email = identifier === '0009' ? 'riazshakti@gmail.com' :
+    identifier.includes('@') ? identifier : 'ein-'+identifier+'@security-management-183de.example';
+  const password = $('password').value;
+  $('password').value = '';
+  await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+  const {user} = await auth.signInWithEmailAndPassword(email,password);
+  return openAccount(user, identifier);
 });
-$('logout').onclick = () => auth.signOut().finally(() => location.reload());
+
+const stopInitialAuth = auth.onAuthStateChanged(user => {
+  stopInitialAuth();
+  if (!user) return;
+  void run(async () => {
+    await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+    return openAccount(user);
+  });
+});
+$('logout').onclick = () => auth.signOut().finally(() => location.assign('./index.html'));
 
 function selectedScope() {
   const type = $('type').value;
