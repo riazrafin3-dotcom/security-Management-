@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Management | আবেদন পরীক্ষা</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#eef2f7;color:#162b43;padding:24px;max-width:860px;margin:auto}
+form,section{background:white;padding:18px;margin:14px 0;border-radius:8px}label{display:block;margin-top:8px}
+input,select,textarea,button{font:inherit;padding:7px;margin:4px 0}button{cursor:pointer}button:disabled{cursor:wait}
+fieldset{border:0;padding:0}li{margin:12px 0}textarea{display:block;width:min(500px,90%)}
+</style></head>
+<body>
+<h1>চাহিদা, ছুটি ও পোশাক জমা</h1>
+<p>Firebase আবেদন ও অনুমোদন</p>
+<form id="login">
+<label for="ein">EIN অথবা Admin ইমেইল</label><input id="ein" placeholder="EIN অথবা Admin ইমেইল" required>
+<label for="password">পাসওয়ার্ড</label><input id="password" type="password" required>
+<button>লগইন</button>
+</form>
+<p id="status" role="status"></p>
+<section id="work" hidden>
+<button id="logout" type="button">লগআউট</button> <a href="./index.html">মূল অ্যাপ</a>
+<label for="type">আবেদনের ধরন</label><select id="type"><option value="demand">চাহিদা</option><option value="leave">ছুটি</option><option value="deposit">পোশাক জমা</option></select>
+<label for="subject">আবেদনকারীর EIN</label><input id="subject" pattern="[0-9]{1,20}">
+<button id="load" type="button">আবেদন দেখুন</button>
+<form id="request">
+<div id="datedFields">
+<label for="details">বিবরণ</label><textarea id="details" maxlength="2000"></textarea>
+<label for="date">শুরুর বা প্রয়োজনের তারিখ</label><input id="date" type="date">
+<label id="endLabel" for="end">শেষ তারিখ</label><input id="end" type="date"><label id="leaveTypeLabel" for="leaveType">ছুটির ধরন</label><select id="leaveType"><option>C/L</option><option>S/L</option><option>LWP</option></select>
+</div>
+<div id="itemFields">
+<label for="item">আইটেম</label><input id="item" maxlength="100">
+<label for="qty">পরিমাণ</label><input id="qty" type="number" min="1" step="1">
+</div>
+<button>আবেদন জমা দিন</button>
+</form>
+<ul id="records"></ul>
+</section>
+<section id="reviewPanel" hidden>
+<form id="review">
+<label for="comment">সুপারিশ মন্তব্য</label><textarea id="comment" required maxlength="1000"></textarea>
+<fieldset id="evidenceFields">
+<label for="photo">জমার ছবি</label><input id="photo" type="file" capture="environment" accept="image/png,image/jpeg,image/webp">
+<label for="location">অবস্থান</label><input id="location" maxlength="120">
+<label for="condition">ব্যবহারযোগ্যতা</label><select id="condition"><option value="usable">ব্যবহারযোগ্য</option><option value="unusable">অব্যবহারযোগ্য</option></select>
+</fieldset>
+<button>সুপারিশ দিন</button>
+</form>
+</section>
+<section id="decisionPanel" hidden>
+<form id="decision">
+<label for="note">অনুমোদনের মন্তব্য</label><textarea id="note" required maxlength="1000"></textarea>
+<button>অনুমোদন নিশ্চিত করুন</button>
+</form>
+</section>
+<section id="operations" hidden>
+<h2>ডিউটি, হাজিরা ও স্টক</h2>
+<button id="opsRefresh" type="button">তালিকা রিফ্রেশ</button>
+<div id="opsAdmin" hidden>
+<button id="opsSync" type="button">মূল অ্যাপের ডিউটি, হাজিরা ও স্টক সমন্বয় করুন</button>
+<form id="opsDecision" hidden><label for="opsNote">অনুমোদনের মন্তব্য</label><textarea id="opsNote" required maxlength="1000"></textarea>
+<button>অপারেশন অনুমোদন নিশ্চিত করুন</button></form>
+</div>
+<div id="opsSupervisor" hidden>
+<form id="opsDuty">
+<h3>ডিউটি এন্ট্রি</h3>
+<label for="opsDutyType">ডিউটির ধরন</label><select id="opsDutyType"><option value="General">জেনারেল</option><option value="Extra">অতিরিক্ত</option></select>
+<div id="opsExtraFields" hidden>
+<label for="opsExtraType">অতিরিক্ত ডিউটির ধরন</label><select id="opsExtraType"></select>
+<label for="opsExtraFrom">শুরু</label><input id="opsExtraFrom" type="time">
+<label for="opsExtraTo">শেষ</label><input id="opsExtraTo" type="time">
+</div>
+<label for="opsDutyNote">কারণ (অতিরিক্ত বা ব্যাকডেট ডিউটিতে আবশ্যক)</label><input id="opsDutyNote" maxlength="1000">
+<label for="opsEin">কর্মীর EIN</label><input id="opsEin" pattern="[0-9]{1,20}" inputmode="numeric" required>
+<label for="opsDate">তারিখ</label><input id="opsDate" type="date" required>
+<label for="opsShift">শিফট</label><select id="opsShift"><option value="Day">দিন</option><option value="Night">রাত</option></select>
+<label for="opsPlace">পোস্ট</label><select id="opsPlace"></select>
+<label id="opsDescriptionLabel" for="opsDescription" hidden>অন্যান্য পোস্টের বিবরণ</label><input id="opsDescription" hidden maxlength="240">
+<details>
+<summary>বদলী কর্মী ও সময়</summary>
+<label for="opsReliefEin">বদলী কর্মীর EIN</label><input id="opsReliefEin" pattern="[0-9]{1,20}" inputmode="numeric">
+<label for="opsReliefEarly">চলে যাওয়ার সময়</label><input id="opsReliefEarly" type="time">
+<label for="opsReliefStart">বদলী শুরু</label><input id="opsReliefStart" type="time">
+<label for="opsReliefEnd">বদলী শেষ</label><input id="opsReliefEnd" type="time">
+<label for="opsReliefProof">প্রমাণ / রেফারেন্স</label><textarea id="opsReliefProof" maxlength="1000"></textarea>
+</details>
+<button>ডিউটি অনুমোদনের জন্য পাঠান</button>
+</form>
+<form id="opsStock">
+<h3>সেন্ট্রাল স্টক জমা ও স্থানান্তর</h3>
+<label for="opsAction">ধরন</label><select id="opsAction"><option value="Add">জমা</option><option value="Transfer">স্থানান্তর</option></select>
+<label for="opsItem">আইটেম</label><select id="opsItem"></select>
+<label for="opsQty">পরিমাণ</label><input id="opsQty" type="number" min="1" step="1" value="1" required>
+<label for="opsDestination">গন্তব্য অবস্থান</label><select id="opsDestination"></select>
+<div id="opsTransferFields" hidden>
+<label for="opsSource">উৎস অবস্থান</label><select id="opsSource"></select>
+<label for="opsSender">প্রেরক</label><input id="opsSender" maxlength="120">
+<label for="opsReceiver">গ্রহীতা</label><input id="opsReceiver" maxlength="120">
+</div>
+<button>স্টক অনুমোদনের জন্য পাঠান</button>
+</form>
+<form id="opsGuardStock">
+<h3>গার্ড পোশাক ও আইটেম স্টক ইন</h3>
+<label for="opsGuardItem">আইটেম</label><input id="opsGuardItem" maxlength="120" required>
+<label for="opsGuardQty">পরিমাণ</label><input id="opsGuardQty" type="number" min="1" step="1" value="1" required>
+<label for="opsGuardLocation">অবস্থান</label><input id="opsGuardLocation" maxlength="120" required>
+<label for="opsGuardCondition">ব্যবহারযোগ্যতা</label><select id="opsGuardCondition"><option value="usable">ব্যবহারযোগ্য</option><option value="unusable">অব্যবহারযোগ্য</option></select>
+<button>গার্ড স্টক ইন অনুমোদনের জন্য পাঠান</button>
+</form>
+<form id="opsOffday">
+<h3>সাপ্তাহিক অফডে</h3>
+<label for="opsOffdayEin">কর্মীর EIN</label><input id="opsOffdayEin" pattern="[0-9]{1,20}" inputmode="numeric" required>
+<label for="opsWeekday">বার</label><select id="opsWeekday"></select>
+<button>অফডে অনুমোদনের জন্য পাঠান</button>
+</form>
+<form id="opsClothing">
+<h3>পোশাক ইস্যু, হ্যান্ডওভার ও নষ্টকরণ</h3>
+<label for="opsClothingType">কাজের ধরন</label><select id="opsClothingType">
+<option value="guardIssue">ইস্যু</option><option value="handover">বিদায়ী কর্মীর হ্যান্ডওভার</option><option value="disposal">নষ্টকরণ</option>
+</select>
+<label id="opsClothingEinLabel" for="opsClothingEin">কর্মীর EIN</label><input id="opsClothingEin" pattern="[0-9]{1,20}" required>
+<div id="opsClothingItems"></div><button id="opsMoreItems" type="button" hidden>আরও আইটেম যোগ করুন</button>
+<label for="opsClothingLocation">অবস্থান</label><input id="opsClothingLocation" maxlength="120" required>
+<label for="opsClothingCondition">ব্যবহারযোগ্যতা</label><select id="opsClothingCondition"><option value="usable">ব্যবহারযোগ্য</option><option value="unusable">অব্যবহারযোগ্য</option></select>
+<label for="opsClothingDetails">বিবরণ বা পাওয়ার স্বীকৃতি</label><textarea id="opsClothingDetails" maxlength="1000" required></textarea>
+<div id="opsDisposalEvidence" hidden>
+<label for="opsDisposalReason">নষ্ট করার কারণ</label><input id="opsDisposalReason" maxlength="240">
+<label for="opsDisposalPhoto">প্রমাণের ছবি</label><input id="opsDisposalPhoto" type="file" capture="environment" accept="image/jpeg,image/png,image/webp">
+</div>
+<button>পোশাকের আবেদন অনুমোদনের জন্য পাঠান</button>
+</form>
+</div>
+<form id="opsSeparation" hidden>
+<h3>বিদায়ী কর্মীর পোশাক ও আইডি কার্ড গ্রহণ</h3>
+<label for="sepEin">বিদায়ী কর্মীর EIN</label><input id="sepEin" pattern="[0-9]{1,20}" inputmode="numeric" required>
+<label for="sepLocation">অবস্থান</label><input id="sepLocation" maxlength="120" required>
+<label for="sepCondition">ব্যবহারযোগ্যতা</label><select id="sepCondition"><option value="usable">ব্যবহারযোগ্য</option><option value="unusable">অব্যবহারযোগ্য</option></select>
+<button id="sepCamera" type="button">লাইভ ক্যামেরা চালু</button><button id="sepStop" type="button">ক্যামেরা বন্ধ</button>
+<video id="sepVideo" muted playsinline style="width:100%;max-width:360px;display:block"></video>
+<p id="sepCameraStatus" role="status"></p>
+<div id="sepItems"></div><button id="sepAdd" type="button">আরও আইটেম</button>
+<button>বিদায়ী কর্মীর রসিদ জমা দিন</button>
+</form>
+<h3>অপারেশন আবেদন</h3><ul id="opsRequests"></ul>
+<div id="opsEmployee" hidden>
+<h3>নিজের হাজিরা</h3><ul id="opsPunches"></ul><h3>নিজের সাপ্তাহিক অফডে</h3><ul id="opsOffdays"></ul>
+<h3>নিজের ছুটির ব্যালেন্স</h3><p id="opsLeaveBalance"></p>
+<h3>নিজের কাছে ইস্যু করা পোশাক</h3><ul id="opsPersonalUniforms"></ul>
+</div>
+<h3>অনুমোদিত ডিউটি চার্ট</h3><ul id="opsChart"></ul>
+<h3>লাইভ স্টক</h3><ul id="opsBalances"></ul>
+</section>
+<section id="profileSection" hidden>
+<h2>কর্মীর ব্যক্তিগত তথ্য</h2>
+<p id="profileStatus"></p>
+<button id="profileRefresh" type="button">ব্যক্তিগত তথ্য রিফ্রেশ</button>
+<form id="profileForm" hidden>
+<div id="profileFields"></div>
+<label for="profilePhoto">ইউনিফর্ম ও ক্যাপসহ নিজের ছবি</label>
+<input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required>
+<label><input id="profileUniform" type="checkbox" required> ছবিতে নির্ধারিত ইউনিফর্ম ও ক্যাপ আছে</label>
+<button>ব্যক্তিগত তথ্য জমা দিন</button>
+</form>
+<div id="emergencyLookup" hidden>
+<h3>নির্ধারিত কর্মীর জরুরি যোগাযোগ</h3>
+<form id="emergencyForm"><label for="emergencyEin">কর্মীর EIN</label><input id="emergencyEin" pattern="[0-9]{1,20}" required>
+<button>যোগাযোগ দেখুন</button></form>
+<ul id="emergencyRows"></ul>
+</div>
+</section>
+<dialog id="staffNotice">
+<h2>শিফট বার্তা</h2><p id="staffNoticeText" style="font-weight:900;color:#9b1c1c;background:#fff4b8;border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere"></p>
+<video id="staffNoticeVideo" playsinline style="max-width:100%;max-height:65vh"></video>
+<button id="staffNoticePlay" type="button">ভিডিও চালান</button>
+<p id="staffNoticeState" role="status"></p>
+<button id="staffNoticeDone" type="button">বার্তা দেখেছি</button>
+</dialog>
+<section id="setup" hidden>
+<h2>কর্মীর Firebase অ্যাকাউন্ট ও সুপারিশকারী</h2>
+<form id="provisionAccount">
+<label for="provisionEin">অনুমোদিত কর্মীর EIN</label>
+<input id="provisionEin" pattern="[0-9]{1,20}" inputmode="numeric" required>
+<button>নতুন Firebase লগইন তৈরি করুন</button>
+<p id="provisionSecret" hidden><label for="initialPassword">প্রাথমিক ৬ সংখ্যার কোড, কর্মীকে ব্যক্তিগতভাবে দিন</label>
+<input id="initialPassword" readonly autocomplete="off"><button id="clearInitialPassword" type="button">পাসওয়ার্ড লুকান</button></p>
+</form>
+<form id="accountSetup">
+<label for="accountUid">Firebase Authentication UID</label><input id="accountUid" required>
+<label for="accountEin">EIN</label><input id="accountEin" pattern="[0-9]{1,20}" required>
+<label for="accountName">নাম</label><input id="accountName" maxlength="120" required>
+<label for="accountRole">ভূমিকা</label><select id="accountRole"><option value="employee">কর্মী</option><option value="supervisor">সুপারভাইজার</option></select>
+<label><input id="accountActive" type="checkbox" checked> সক্রিয়</label><button>অ্যাকাউন্ট সংরক্ষণ</button>
+</form>
+<form id="routeSetup">
+<label for="routeEin">আবেদনকারীর EIN</label><input id="routeEin" pattern="[0-9]{1,20}" required>
+<label for="routeType">আবেদনের ধরন</label><select id="routeType"><option value="demand">চাহিদা</option><option value="leave">ছুটি</option><option value="deposit">পোশাক জমা</option></select>
+<label for="reviewer1">প্রথম সুপারিশকারীর EIN</label><input id="reviewer1" pattern="[0-9]{1,20}" required>
+<label for="reviewer2">দ্বিতীয় সুপারিশকারী (চাহিদা বা ছুটি)</label><input id="reviewer2" pattern="[0-9]{1,20}">
+<button>সুপারিশকারী সংরক্ষণ</button>
+</form>
+</section>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script><script src="apply-decision.js"></script><script src="operations.js"></script><script src="requests.js"></script><script src="operations-page.js"></script><script src="provision.js"></script><script src="staff-extras.js"></script>
+</body></html>
