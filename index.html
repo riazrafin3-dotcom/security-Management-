@@ -12238,11 +12238,6 @@ const gate=$('mandatoryNotice'),v=$('ntPlayer'),done=$('ntDone'),play=$('ntPlay'
 adminAuth.onAuthStateChanged(user => {
   if (currentSessionUser.loggedIn && user?.uid !== PILOT_ADMIN_UID) logoutToAccessGate();
 });
-const requestsLink = document.createElement('button');
-requestsLink.type = 'button';
-requestsLink.textContent = 'Firebase আবেদন ও সেটআপ';
-requestsLink.onclick = () => location.assign('./requests.html');
-document.querySelector('nav.tabs')?.append(requestsLink);
 </script>
 </body>
 </html>
