@@ -631,7 +631,7 @@ body.dark-mode textarea:disabled {
         <input id="gateAdminTargetEin" placeholder="যেকোনো কর্মীর EIN (নইলে খালি রাখুন)" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
       </div>
       <div class="field">
-        <label for="gateAdminId">লগইন আইডি</label>
+        <label for="gateAdminId">আইডি</label>
         <input id="gateAdminId" inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20" autocomplete="username" required>
       </div>
       <div class="field">
@@ -2482,7 +2482,7 @@ async function submitGateAdminLogin() {
   const password = document.getElementById('gateAdminPass');
   const status = document.getElementById('gateAdminStatusMsg');
   if (!/^\d{1,20}$/.test(adminCode) || !password.value) {
-    status.textContent = 'সঠিক লগইন আইডি ও পাসওয়ার্ড দিন।';
+    status.textContent = 'সঠিক আইডি ও পাসওয়ার্ড দিন।';
     return;
   }
   const attempt = ++pilotLoginAttempt;
