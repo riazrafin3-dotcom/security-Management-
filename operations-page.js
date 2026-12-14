@@ -86,6 +86,7 @@ function renderStaffTable(id, columns, rows) {
   if (container.tagName === 'UL') {
     const wrapper = document.createElement('div');
     wrapper.id = id;
+    wrapper.hidden = container.hidden;
     wrapper.style.overflowX = 'auto';
     container.replaceWith(wrapper);
     container = wrapper;
@@ -118,15 +119,39 @@ function renderStaffTable(id, columns, rows) {
   }
   container.replaceChildren(table);
 }
+let publishedRecords;
+$('opsChartDate').value = operationsDate(Date.now() + 86400000);
+$('opsChartDate').onchange = renderPublishedChart;
+$('opsChartSearch').oninput = renderPublishedChart;
+
+function renderPublishedChart() {
+  const date = $('opsChartDate').value;
+  const search = $('opsChartSearch').value.replace(/[^0-9]/g, '');
+  const ready = publishedRecords?.ready === true;
+  const records = Object.fromEntries(['duties','offdays','leaves'].map(key=>[key,operationsRows(publishedRecords?.[key])]));
+  const {duties,offdays,leaves,weekday}=selectPublishedChart(records,date,search,()=>false);
+  $('opsChartOffdayStatus').textContent = ready ? '' : 'প্রকাশিত চার্টের তথ্য এখনো সমন্বয় হয়নি।';
+  $('opsChartOffdays').hidden = !ready;
+  $('opsChart').hidden = !ready;
+  renderStaffTable('opsChart', ['সিরিয়াল নং','কর্মী ও আইডি','শিফট ও ধরন','ডিউটির স্থান / বিবরণ','সময় ও অবস্থা'],
+    duties.map(row=>[
+      [row.name,row.empId].filter(Boolean).join(' · '),
+      [row.shift && row.shift+' Shift',row.type==='Extra' ? row.subType||'অতিরিক্ত ডিউটি' : 'জেনারেল ডিউটি',
+        row.isOffdayDuty ? 'অফডে ডিউটি' : ''].filter(Boolean).join(' · '),
+      [row.place,row.note,row.earlyLeave].filter(Boolean).join(' · '),
+      [[row.start,row.end].filter(Boolean).join(' → '),
+        row.status==='ChartApproved' ? 'Chart Approved (ফাইনাল বাকি)' : 'ফাইনাল অনুমোদিত'].filter(Boolean).join(' · ')
+    ]));
+  renderStaffTable('opsChartOffdays', ['সিরিয়াল নং','কর্মী ও আইডি','ধরন','বার ও বিবরণ'], [
+    ...offdays.map(row=>[[row.name,row.empId].filter(Boolean).join(' · '),'সাপ্তাহিক অফডে',weekday]),
+    ...leaves.map(row=>[[row.name,row.empId].filter(Boolean).join(' · '),'অনুমোদিত ছুটি',[weekday,row.type].filter(Boolean).join(' · ')])
+  ]);
+}
+
 async function refreshOperations() {
-  const chartPath = session.role === 'supervisor' ? 'views/supervisorDuties/'+session.ein : 'views/publicDuties';
-  const chartQuery = opsAccess(chartPath).catch(async error => {
-    if (session.role !== 'supervisor' || String(error.code).toLowerCase() !== 'permission_denied') throw error;
-    const [chart, assigned] = await Promise.all([
-      opsAccess('views/publicDuties'),
-      opsAccess('views/assignments/'+session.ein)
-    ]);
-    return operationsRows(chart).filter(row=>row.ein===session.ein || assigned?.[row.ein]===true);
+  const chartQuery = opsAccess('views/publishedCharts/'+session.ein).catch(error => {
+    if (String(error.code).toLowerCase() === 'permission_denied') return null;
+    throw error;
   });
   const queries=[chartQuery,opsAccess('views/stock/guard'),
     session.role==='employee' ? Promise.resolve(null) : opsAccess('views/stock/central')];
@@ -134,9 +159,8 @@ async function refreshOperations() {
   else if (session.role==='supervisor') queries.push(opsAccess('requests/'+operationsUid));
   else queries.push(opsAccess('views/duties/'+session.ein),opsAccess('punches/'+session.ein),opsAccess('views/offdays/'+session.ein),opsAccess('views/personal/'+session.ein));
   const [chart,guardStock,centralStock,scoped,punches,offdays,personal]=await Promise.all(queries);
-  const chartRows = operationsRows(chart).sort((a,b)=>String(b.date).localeCompare(a.date));
-  renderStaffTable('opsChart', ['ক্রম','তারিখ','শিফট','কর্মীর নাম','EIN','পোস্ট'],
-    chartRows.map(row=>[row.date,row.shift,row.name,row.ein,row.place]));
+  publishedRecords = chart;
+  renderPublishedChart();
   $('opsBalances').replaceChildren(...[...operationsRows(guardStock),...operationsRows(centralStock)].map(row=>
     opsItem(row.item+(row.location?' · '+row.location:'')+' · '+row.qty)));
   if (session.role==='employee') {

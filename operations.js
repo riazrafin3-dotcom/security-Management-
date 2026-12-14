@@ -170,7 +170,36 @@ function syncOperationsState(data) {
     supervisorDuties[ein] = Object.fromEntries(Object.entries(publicDuties).filter(([,row])=>
       row.ein === ein || assignments[ein]?.[row.ein] === true));
   }
-  operations.views={duties,publicDuties,supervisorDuties,offdays,personal:operationsEmployeeBalances(legacy,access.accounts),stock:operationsStock(legacy),assignments,separationAssignments:operationsAssignments(legacy,true),
+  const publishedCharts = {};
+  const activeAccounts = operationsRows(access.accounts).filter(account=>account.active===true);
+  const excluded = new Set(operationsRows(legacy.separated).map(row=>operationsEin(row.empId)));
+  const approved = new Map(operationsRows(legacy.allowedEins).map(row=>[operationsEin(row.ein),row]));
+  const blocked = ein=>excluded.has(ein) || legacy.deletedEins?.[ein]?.deleted ||
+    Boolean(legacy.suspendedEins?.[ein]) || approved.get(ein)?.approved === false;
+  for (const account of activeAccounts) {
+    if (!['employee','supervisor'].includes(account.role)) continue;
+    const ein = operationsEin(account.ein);
+    if (!ein || blocked(ein)) continue;
+    const allowed = subject=>Boolean(subject && !blocked(subject) &&
+      (subject===ein || (account.role==='supervisor' && assignments[ein]?.[subject]===true)));
+    const rows = collection=>operationsRows(legacy[collection]).filter(row=>allowed(operationsEin(row.empId)));
+    const identity = row=>({empId:operationsEin(row.empId), name:row.name||approved.get(operationsEin(row.empId))?.name||''});
+    publishedCharts[ein]={
+      ready:true,
+      duties:rows('duties').filter(row=>['ChartApproved','Approved'].includes(row.status)).map(row=>({
+        ...identity(row),date:row.date||'',shift:row.shift||'',type:row.type||'',subType:row.subType||'',
+        start:row.start||'',end:row.end||'',place:row.place||'',status:row.status,
+        note:row.note||'',earlyLeave:row.earlyLeave||'',isOffdayDuty:row.isOffdayDuty===true
+      })),
+      offdays:rows('offdays').filter(row=>row.status==='Approved').map(row=>({
+        ...identity(row), englishDay:row.englishDay||'',status:row.status
+      })),
+      leaves:rows('leaves').filter(row=>row.status==='Approved').map(row=>({
+        ...identity(row), from:row.from||'',to:row.to||'',type:row.type||'',status:row.status
+      }))
+    };
+  }
+  operations.views={publishedCharts,duties,publicDuties,supervisorDuties,offdays,personal:operationsEmployeeBalances(legacy,access.accounts),stock:operationsStock(legacy),assignments,separationAssignments:operationsAssignments(legacy,true),
     backdate:Object.fromEntries(Object.entries(legacy.backdatePermissions||{}).filter(([ein,row])=>
       row?.active===true && operationsRows(legacy.allowedEins).some(permit=>operationsEin(permit.ein)===ein && permit.approved!==false) &&
       !operationsRows(legacy.separated).some(person=>operationsEin(person.empId)===ein)).map(([ein])=>[ein,true]))};

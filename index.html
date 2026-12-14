@@ -515,6 +515,7 @@ body.dark-mode textarea:disabled {
 #guardStockDetailDialog p { font-size:13px; margin:8px 0 0; }
 </style>
 <style>#ntReportTable th,#ntReportTable td{border:1px solid #94a3b8;vertical-align:middle}#ntReportTable th{white-space:nowrap}#ntReportTable .actions{flex-wrap:nowrap}</style>
+<script src="./published-chart.js"></script>
 </head>
 <body class="theme-crimson">
 <style>
@@ -7250,12 +7251,10 @@ function render() {
   const pubDate = pubDateEl ? pubDateEl.value : tomorrowStr;
   const pubSearch = (document.getElementById('pubSearchId') ? document.getElementById('pubSearchId').value.trim().toLowerCase() : '');
 
-  const pubDuties = sortDutiesByPostOrder((db.duties || []).filter(d => {
-    if (d.date !== pubDate) return false;
-    if (d.status !== 'ChartApproved' && d.status !== 'Approved') return false;
-    if (pubSearch && !String(d.empId).toLowerCase().includes(pubSearch) && !String(d.name).toLowerCase().includes(pubSearch)) return false;
-    return true;
-  }));
+  const published = selectPublishedChart({
+    duties: db.duties || [], offdays: db.offdays || [], leaves: db.leaves || []
+  }, pubDate, pubSearch, isEmpBlocked);
+  const pubDuties = sortDutiesByPostOrder(published.duties);
 
   document.getElementById('pubDutyOnlyRows').innerHTML = pubDuties.map((d, idx) => {
     const typeLabel = d.type === 'Extra'
@@ -7271,37 +7270,19 @@ function render() {
     </tr>`;
   }).join('') || '<tr><td colspan="5" class="empty">নির্বাচিত তারিখে প্রকাশিত ডিউটি চার্টে কোনো এন্ট্রি নেই</td></tr>';
 
-  const pubDayName = getDayName(pubDate);
-  const pubOffdayEntries = [];
-  const seenOffdayIds = new Set();
-
-  (db.offdays || []).forEach(o => {
-    if (o.status === 'Approved' && o.englishDay === pubDayName && !isEmpBlocked(o.empId)) {
-      if (pubSearch && !String(o.empId).toLowerCase().includes(pubSearch) && !String(o.name).toLowerCase().includes(pubSearch)) return;
-      const key = `OD_${o.empId.toLowerCase()}`;
-      if (!seenOffdayIds.has(key)) {
-        seenOffdayIds.add(key);
-        pubOffdayEntries.push({
-          name: o.name,
-          empId: o.empId,
-          badgeHtml: '<span class="pill day-offday">সাপ্তাহিক অফডে</span>',
-          descHtml: `বার: <strong>${esc(pubDayName)}</strong> (সাপ্তাহিক অফডে)`
-        });
-      }
-    }
-  });
-
-  (db.leaves || []).forEach(l => {
-    if (l.status === 'Approved' && pubDate >= l.from && pubDate <= l.to && !isEmpBlocked(l.empId)) {
-      if (pubSearch && !String(l.empId).toLowerCase().includes(pubSearch) && !String(l.name).toLowerCase().includes(pubSearch)) return;
-      pubOffdayEntries.push({
-        name: l.name,
-        empId: l.empId,
-        badgeHtml: '<span class="pill day-leave">অনুমোদিত ছুটি</span>',
-        descHtml: `বার: <strong>${esc(pubDayName)}</strong> — ছুটি (${esc(l.type)}: ${esc(l.reason)})`
-      });
-    }
-  });
+  const pubDayName = published.weekday;
+  const pubOffdayEntries = [
+    ...published.offdays.map(o => ({
+      name: o.name, empId: o.empId,
+      badgeHtml: '<span class="pill day-offday">সাপ্তাহিক অফডে</span>',
+      descHtml: `বার: <strong>${esc(pubDayName)}</strong> (সাপ্তাহিক অফডে)`
+    })),
+    ...published.leaves.map(l => ({
+      name: l.name, empId: l.empId,
+      badgeHtml: '<span class="pill day-leave">অনুমোদিত ছুটি</span>',
+      descHtml: `বার: <strong>${esc(pubDayName)}</strong> — ছুটি (${esc(l.type)}: ${esc(l.reason)})`
+    }))
+  ];
 
   document.getElementById('pubOffdayOnlyRows').innerHTML = pubOffdayEntries.map((item, idx) => `
     <tr>

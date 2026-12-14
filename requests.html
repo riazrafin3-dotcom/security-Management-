@@ -47,6 +47,11 @@
   #staffNotice{border:1px solid #b7c6e2;border-radius:12px;padding:20px;width:min(720px,calc(100% - 24px));color:#121d42}
   #staffNotice::backdrop{background:#11182b99}
   @media(max-width:650px){.staff-menu{padding-inline:8px;gap:2px}.staff-menu button{font-size:.9rem;padding:6px 8px}main{width:calc(100% - 18px)}section{padding:12px}.staff-banner{padding:14px}}
+  .published-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .published-panes{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+  .published-panes>div{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;background:#f8fafc}
+  .published-panes>div+div{background:#f0fdf4}
+  @media(max-width:900px){.published-panes{grid-template-columns:1fr}}
 </style></head>
 <body>
 <header id="staffHeader" class="staff-header" hidden>
@@ -213,7 +218,16 @@
 <div data-area="leave"><h3>নিজের ছুটির ব্যালেন্স</h3><p id="opsLeaveBalance"></p></div>
 <div data-area="uniform"><h3>নিজের কাছে ইস্যু করা পোশাক</h3><ul id="opsPersonalUniforms"></ul></div>
 </div>
-<div data-area="chart"><h3>অনুমোদিত ডিউটি চার্ট</h3><ul id="opsChart"></ul></div>
+<div data-area="chart">
+  <div class="published-filters">
+    <input type="date" id="opsChartDate" aria-label="চার্টের তারিখ">
+    <input id="opsChartSearch" inputmode="numeric" placeholder="কর্মী আইডি দিয়ে খুঁজুন..." aria-label="কর্মী আইডি দিয়ে খুঁজুন">
+  </div>
+  <div class="published-panes">
+    <div><h3>১. ডিউটির ঘর (অ্যাডমিন অনুমোদিত চার্ট)</h3><ul id="opsChart"></ul></div>
+    <div><h3>২. অফডের ঘর (অফডে বা ছুটি)</h3><p id="opsChartOffdayStatus"></p><ul id="opsChartOffdays"></ul></div>
+  </div>
+</div>
 <div data-area="stock uniform"><h3>লাইভ স্টক</h3><ul id="opsBalances"></ul></div>
 </section>
 </div>
@@ -274,7 +288,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js"></script><script src="apply-decision.js"></script><script src="operations.js"></script><script src="requests.js"></script><script src="operations-page.js?v=20261213-staff-tables"></script><script src="provision.js"></script><script src="staff-extras.js"></script>
+<script src="firebase-config.js"></script><script src="apply-decision.js"></script><script src="operations.js"></script><script src="requests.js"></script><script src="published-chart.js"></script><script src="operations-page.js?v=published-chart-shared"></script><script src="provision.js"></script><script src="staff-extras.js"></script>
 <script>
 (() => {
   const byId = id => document.getElementById(id);
@@ -282,7 +296,7 @@
   const applications = new Set(['leave','demand','deposit']);
   const operationsPages = new Set(['duty','chart','leave','stock','uniform']);
   const sections = document.querySelectorAll('#staffOperations [data-area]');
-  const labels = { home:'হোম ও হাজিরা', duty:'ডিউটি ও অতিরিক্ত ডিউটি', chart:'প্রকাশিত চার্ট', leave:'ছুটি ও অফডে', stock:'সেন্ট্রাল স্টক', uniform:'পোশাক' };
+  const labels = { home:'হোম ও হাজিরা', duty:'ডিউটি ও অতিরিক্ত ডিউটি', chart:'প্রকাশিত ডিউটি ও অফডে চার্ট (অ্যাডমিন অনুমোদিত)', leave:'ছুটি ও অফডে', stock:'সেন্ট্রাল স্টক', uniform:'পোশাক' };
   let selectedPage;
 
   function openPage(page) {
