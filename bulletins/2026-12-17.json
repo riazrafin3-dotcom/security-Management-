@@ -4,7 +4,9 @@
     {
       "category": "weather",
       "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
-      "url": "https://server6.bmd.gov.bd/file/2026/12/17/pdf/213919.pdf"
+      "url": "https://server6.bmd.gov.bd/file/2026/12/17/pdf/213919.pdf",
+      "issuedDate": "2026-12-17",
+      "special": false
     }
   ]
 }

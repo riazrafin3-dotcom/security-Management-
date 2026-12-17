@@ -4,7 +4,9 @@
     {
       "category": "weather",
       "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — বিশেষ বুলেটিন",
-      "url": "https://server6.bmd.gov.bd/file/2026/12/09/pdf/213503.pdf"
+      "url": "https://server6.bmd.gov.bd/file/2026/12/09/pdf/213503.pdf",
+      "issuedDate": "2026-12-09",
+      "special": true
     }
   ]
 }
