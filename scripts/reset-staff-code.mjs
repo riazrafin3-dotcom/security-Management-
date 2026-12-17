@@ -9,8 +9,8 @@ const token=execFileSync('gcloud',['auth','print-access-token'],{encoding:'utf8'
 const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
 const base='https://identitytoolkit.googleapis.com/v1/projects/'+project;
 async function request(url,body){
- const response=await fetch(url,{method:body?'POST':'GET',headers,...(body?{body:JSON.stringify(body)}:{})});
- if(!response.ok)throw Error('Google API request failed: HTTP '+response.status+'. Check project access and IAM permissions.');
+ const response=await fetch(url,{method:body?'POST':'GET',headers:body?{...headers,'x-goog-user-project':project}:headers,...(body?{body:JSON.stringify(body)}:{})});
+ if(!response.ok){let reason='';try{const data=await response.json();reason=data.error?.details?.find(d=>d.reason)?.reason||data.error?.status||'';}catch{}throw Error((body?'Authentication':'Realtime Database')+' API request failed: HTTP '+response.status+(reason?' ('+reason+')':'')+'. Check project access and IAM permissions.');}
  return response.json();
 }
 try{
