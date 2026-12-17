@@ -1,6 +1,7 @@
 """Archive dated links to official public publications; never invent a publication date."""
 import datetime as dt, json, re, sys, subprocess, tempfile
 from html.parser import HTMLParser
+from html import unescape
 from pathlib import Path
 from urllib.parse import urljoin, urlparse, unquote
 from urllib.request import Request, urlopen
@@ -130,6 +131,72 @@ def extract_pdf(url):
         text=subprocess.run(["pdftotext","-layout",str(path),"-"],check=True,timeout=20,capture_output=True).stdout.decode("utf-8","replace")
     return text
 
+# These data are observations, never predicted daily maxima/minima.
+STATION_NAMES={"Dhaka":"ঢাকা","Khulna":"খুলনা","Barishal":"বরিশাল","Chattogram":"চট্টগ্রাম","Tetulia":"তেঁতুলিয়া"}
+def extract_station_temperatures(text, issued, url):
+    # Morning report's observation table explicitly labels yesterday's max and today's min.
+    match=re.search(r"maximum\s+temperature\s+of\s+yesterday\s*,?\s*minimum\s+temperature\s+of\s+today",text,re.I)
+    if not match:return []
+    body=text[match.end():]
+    body=re.split(r"Rain Category|Heat Wave|Page\s*-\s*2",body,maxsplit=1,flags=re.I)[0]
+    max_values,min_values={},{}
+    for name,bn in STATION_NAMES.items():
+        # A station name must be immediately followed by rainfall, max and min fields.
+        found=re.search(r"\b"+name+r"\s+(?:\d+(?:\.\d+)?|Tr|N/A)\s+(\d{1,2}\.\d|N/A)\s+(\d{1,2}\.\d|N/A)(?![\d.])",body,re.I)
+        if not found:continue
+        for value,target in zip(found.groups(),(max_values,min_values)):
+            if value!="N/A" and -20<=float(value)<=60:target[bn]=float(value)
+    result=[]
+    for kind,day,values in (("max",(dt.date.fromisoformat(issued)-dt.timedelta(days=1)).isoformat(),max_values),("min",issued,min_values)):
+        if values:result.append((day,{"category":"temperature","kind":kind,"title":"বিএমডি স্টেশন পর্যবেক্ষণ","url":url+"#page=2","issuedDate":issued,"values":values}))
+    return result
+
+def collect_minimum():
+    source="https://server6.bmd.gov.bd/p/Daily-Minimum-Temperature"
+    request=Request(source,headers={"User-Agent":"Security Management public bulletin index"})
+    with urlopen(request,timeout=20) as response:
+        if not is_official(response.geturl()):raise ValueError("Unexpected source")
+        html=response.read(2000000).decode("utf-8","replace")
+    # Strip markup so separate superscript degree and numeric elements remain searchable.
+    plain=" ".join(unescape(re.sub(r"<[^>]+>"," ",html)).split())
+    found=re.search(r"Today\s*\((\d{1,2}[./-]\d{1,2}[./-]20\d{2})\)\s*country(?:'s)?\s+lowest\s+minimum\s+temperature\s+is\s*([0-9]+(?:\.[0-9]+)?)\s*[°0º]?\s*C\s*recorded\s+at\s+([A-Za-z]+)",plain,re.I)
+    if not found:return {}
+    date=date_from_string(found.group(1));value=float(found.group(2));name=found.group(3).capitalize()
+    if not date or not -20<=value<=60:return {}
+    name=STATION_NAMES.get(name,name)
+    return {(date,source):{"category":"temperature","kind":"nationalMin","title":"দেশের সর্বনিম্ন তাপমাত্রা","url":source,"issuedDate":date,"values":{name:value}}}
+
+def collect_home_temperatures():
+    source="https://server6.bmd.gov.bd/bn/"
+    req=Request(source,headers={"User-Agent":"Security Management public bulletin index"})
+    with urlopen(req,timeout=20) as response:
+        if not is_official(response.geturl()):raise ValueError("Unexpected source")
+        html=response.read(3000000).decode("utf-8","replace")
+    html=re.sub(r"<(?:script|style)\b[^>]*>.*?</(?:script|style)>"," ",html,flags=re.I|re.S)
+    plain=" ".join(unescape(re.sub(r"<[^>]+>"," ",html)).split()).translate(BN)
+    date_match=re.search(r"(?:আজ|Today)\s*\((\d{1,2}[./-]\d{1,2}[./-]20\d{2})\)",plain,re.I)
+    if not date_match:return {}
+    date=date_from_string(date_match.group(1))
+    if not date:return {}
+    dhaka=re.search(r"(?:আজকের\s+অবস্থা|Today's Condition)\s*:\s*(?:ঢাকা|Dhaka)(.{0,1000}?)(?:বর্তমান\s+আবহাওয়া|Current Weather)",plain,re.I)
+    if not dhaka:return {}
+    number=r"(\d{1,2}(?:\.\d)?)\s*[°º]\s*C"
+    vals=re.findall(number,dhaka.group(1),re.I)
+    results={}
+    def add(day,kind,value):
+        value=float(value)
+        if -20<=value<=60:
+            url=source+"#"+kind
+            results[(day,url)]={"category":"temperature","kind":kind,"title":"বিএমডি ঢাকা তাপমাত্রা","url":url,"issuedDate":date,"values":{"ঢাকা":value}}
+    if len(vals)>=2 and float(vals[0])>=float(vals[1]):
+        add(date,"max",vals[0]);add(date,"min",vals[1])
+    forecast=re.search(r"(?:পরবর্তী\s*1\s*[-–]?\s*দিনের\s*আবহাওয়া[রয়]?\s*পূর্বাভাস|Next\s*1\s*[-–]?\s*Days?\s*Weather\s*Forecast).{0,200}?(\d{1,2}[./-]\d{1,2}[./-]20\d{2})(.{0,250})",plain,re.I)
+    if forecast:
+        day=date_from_string(forecast.group(1));values=re.findall(number,forecast.group(2),re.I)
+        if day and dt.date.fromisoformat(day)==dt.date.fromisoformat(date)+dt.timedelta(days=1) and len(values)>=2 and float(values[0])>=float(values[1]):
+            add(day,"forecastMax",values[0]);add(day,"forecastMin",values[1])
+    return results
+
 def archive():
     entries={}
     successful=0
@@ -140,11 +207,17 @@ def archive():
             entries.update(results);successful+=1
         except Exception as error:print(source,type(error).__name__,str(error)[:180],file=sys.stderr)
     if not successful:raise SystemExit("All official sources unavailable")
+    try:entries.update(collect_home_temperatures())
+    except Exception as error:print('Numeric home forecast unavailable',type(error).__name__,file=sys.stderr)
+    try:entries.update(collect_minimum())
+    except Exception as error:print("Minimum temperature source unavailable",type(error).__name__,file=sys.stderr)
     # A forecast's selected date is the dated validity period, not just the PDF upload day.
     for (issued,url),item in list(entries.items()):
         if item['category']!='weather' or item.get('special'):continue
         try:
             pdf=extract_pdf(url)
+            for day,observation in extract_station_temperatures(pdf,issued,url):
+                entries[(day,observation['url'])]=observation
             for day,period,details,clock in forecast_day_details(pdf,issued):
                 entries[(day,url)]={**item,'issuedDate':issued,'period':period,'details':details}
             print('Forecast details extracted:',url,sum(1 for (day,link),entry in entries.items() if link==url and entry.get('details')))
