@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-18",
+  "items": [
+    {
+      "category": "temperature",
+      "kind": "forecastMax",
+      "url": "https://server6.bmd.gov.bd/bn/#forecastMax",
+      "issuedDate": "2026-12-17",
+      "values": {
+        "ঢাকা": 23.8
+      },
+      "title": "বিএমডি ঢাকা পূর্বাভাস"
+    },
+    {
+      "category": "temperature",
+      "kind": "forecastMin",
+      "url": "https://server6.bmd.gov.bd/bn/#forecastMin",
+      "issuedDate": "2026-12-17",
+      "values": {
+        "ঢাকা": 15.1
+      },
+      "title": "বিএমডি ঢাকা পূর্বাভাস"
+    }
+  ]
+}
