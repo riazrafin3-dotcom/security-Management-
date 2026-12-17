@@ -1,6 +1,6 @@
 // Run only in the authorized project owner's Cloud Shell. No stored passwords or keys.
 import {execFileSync} from 'node:child_process';
-import {randomBytes} from 'node:crypto';
+import {randomInt} from 'node:crypto';
 import {createInterface} from 'node:readline/promises';
 const project='security-management-183de';
 const ein=process.argv[2]||'';
@@ -24,7 +24,7 @@ try{
  const cli=createInterface({input:process.stdin,output:process.stdout});
  const confirm=await cli.question('Reset the password for EIN '+ein+'? Type the EIN again to confirm: ');cli.close();
  if(confirm.trim()!==ein)throw Error('Cancelled; no changes made.');
- const password=randomBytes(16).toString('hex');
+ const password=String(randomInt(100000, 1000000));
  await request(base+'/accounts:update',{localId:uid,password});
  console.log('Temporary login code for EIN '+ein+': '+password);
  console.log('Share privately with the employee; change on first login.');
