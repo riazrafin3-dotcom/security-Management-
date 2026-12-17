@@ -1,0 +1,33 @@
+name: Archive official public bulletins
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/official-bulletins.yml'
+      - 'scripts/archive_official_bulletins.py'
+permissions:
+  contents: write
+concurrency:
+  group: official-bulletins
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect dated official links
+        run: python3 scripts/archive_official_bulletins.py
+      - name: Store public date archive
+        shell: bash
+        run: |
+          if [ ! -d bulletins ]; then exit 0; fi
+          git add bulletins/
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Archive dated official bulletins"
+          git pull --rebase origin main
+          git push origin HEAD:main
