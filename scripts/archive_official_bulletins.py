@@ -82,7 +82,12 @@ def concise_weather(label, sentence):
         "night and day temperature may remain nearly unchanged over the country":"দেশজুড়ে রাত ও দিনের তাপমাত্রা প্রায় অপরিবর্তিত থাকতে পারে।",
         "night temperature may fall slightly and day temperature may remain nearly unchanged over the country":"দেশজুড়ে রাতের তাপমাত্রা সামান্য কমতে পারে এবং দিনের তাপমাত্রা প্রায় অপরিবর্তিত থাকতে পারে।"
     }
-    # Translate only exact known sentences; otherwise show a concise, complete original sentence.
+    translations.update({
+        "moderate to thick fog may occur over the riverbasins & adjoining areas and light to moderate fog may occur elsewhere over the country during late night to morning":"শেষ রাত থেকে সকাল পর্যন্ত নদী অববাহিকা ও আশপাশে মাঝারি থেকে ঘন কুয়াশা, অন্যত্র হালকা থেকে মাঝারি কুয়াশা হতে পারে।",
+        "moderate to thick fog may occur over the riverbasins & adjoining areas and light to moderate fog may occur elsewhere over the country during midnight to morning":"মধ্যরাত থেকে সকাল পর্যন্ত নদী অববাহিকা ও আশপাশে মাঝারি থেকে ঘন কুয়াশা, অন্যত্র হালকা থেকে মাঝারি কুয়াশা হতে পারে।",
+        "night temperature may rise slightly over khulna, barishal & chattogram divisions and it may fall slightly elsewhere over the country. day temperature may rise slightly over khulna, barishal & chattogram divisions and it may fall slightly elsewhere over the country":"খুলনা, বরিশাল ও চট্টগ্রাম বিভাগে দিন-রাতের তাপমাত্রা সামান্য বাড়তে পারে; অন্যত্র সামান্য কমতে পারে।"
+    })
+    # Translate only exact known sentences; otherwise preserve the original in the archive.
     summary=translations.get(low)
     if summary is None:
         if not text or len(text)>380 or not re.search(r"[.!?]$",text):return None
@@ -99,7 +104,11 @@ def forecast_day_details(text, issued_date):
         tags=list(re.finditer(r"(?:^|\n|\s{2,})(Fog|Rainfall|Temperature|Cold Wave|Heat Wave|Wind|Warning)\s*:\s*",body,re.I))
         if not tags:tags=list(re.finditer(r"\b(Fog|Rainfall|Temperature|Cold Wave|Heat Wave|Wind|Warning)\s*:\s*",body,re.I))
         details=[]
+        seen_labels=set()
         for j,tag in enumerate(tags):
+            category=tag.group(1).lower()
+            if category in seen_labels:break
+            seen_labels.add(category)
             value=body[tag.end():tags[j+1].start() if j+1<len(tags) else len(body)]
             value=" ".join(value.split())
             # Do not discard time, place or severity qualifiers by truncating halfway through.
