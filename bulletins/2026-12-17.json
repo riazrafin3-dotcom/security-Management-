@@ -3,13 +3,6 @@
   "items": [
     {
       "category": "weather",
-      "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
-      "url": "https://server6.bmd.gov.bd/file/2026/12/17/pdf/213919.pdf",
-      "issuedDate": "2026-12-17",
-      "special": false
-    },
-    {
-      "category": "weather",
       "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — ১৬ ডিসেম্বরের ৫ দিনের পূর্বাভাস",
       "url": "https://server6.bmd.gov.bd/file/2026/12/16/pdf/213868.pdf",
       "issuedDate": "2026-12-16",
@@ -26,6 +19,40 @@
         {
           "label": "তাপমাত্রা",
           "text": "রাত ও দিনের তাপমাত্রা প্রায় অপরিবর্তিত থাকার সম্ভাবনা।"
+        }
+      ]
+    },
+    {
+      "category": "weather",
+      "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
+      "url": "https://server6.bmd.gov.bd/file/2026/12/17/pdf/213919.pdf",
+      "issuedDate": "2026-12-17",
+      "special": false,
+      "period": "শুরু 06 PM (পরবর্তী ২৪ ঘণ্টা)",
+      "details": [
+        {
+          "label": "বৃষ্টিপাত",
+          "text": "দেশজুড়ে আবহাওয়া শুষ্ক থাকতে পারে, আকাশ সাময়িকভাবে আংশিক মেঘলা থাকতে পারে।"
+        },
+        {
+          "label": "কুয়াশা",
+          "text": "Moderate to thick fog may occur over the riverbasins & adjoining areas and light to moderate fog may occur elsewhere over the country during late night to morning. (মূল বুলেটিনের ভাষায়)"
+        },
+        {
+          "label": "তাপমাত্রা",
+          "text": "Night temperature may rise slightly over Khulna, Barishal & Chattogram divisions and it may fall slightly elsewhere over the country. Day temperature may rise slightly over Khulna, Barishal & Chattogram divisions and it may fall slightly elsewhere over the country. (মূল বুলেটিনের ভাষায়)"
+        },
+        {
+          "label": "বৃষ্টিপাত",
+          "text": "দেশজুড়ে আবহাওয়া শুষ্ক থাকতে পারে, আকাশ সাময়িকভাবে আংশিক মেঘলা থাকতে পারে।"
+        },
+        {
+          "label": "তাপমাত্রা",
+          "text": "দেশজুড়ে রাত ও দিনের তাপমাত্রা প্রায় অপরিবর্তিত থাকতে পারে।"
+        },
+        {
+          "label": "কুয়াশা",
+          "text": "Moderate to thick fog may occur over the riverbasins & adjoining areas and light to moderate fog may occur elsewhere over the country during midnight to morning. (মূল বুলেটিনের ভাষায়)"
         }
       ]
     }
