@@ -46,9 +46,9 @@
     },
     "reviews": {
       "$owner": {
-        ".read": "auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor' && root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val() === $owner",
+        ".read": false,
         "$id": {
-          ".write": "auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val() === $owner && !data.exists() && newData.exists() && root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor' && newData.child('ein').val() !== $owner && root.child('securityAccessV2/operations/views/assignments').child(root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val()).child(newData.child('ein').val()).val() === true && !newData.child('state').exists() && !newData.child('note').exists() && !newData.child('decided').exists()",
+          ".write": "auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val() === $owner && !data.exists() && newData.exists() && root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor' && newData.child('ein').val() !== $owner && root.child('securityAccessV2/operations/views/assignments').child(root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val()).child(newData.child('ein').val()).val() === true && !newData.child('state').exists() && !newData.child('note').exists() && !newData.child('decided').exists() && !newData.hasChild('count') && (newData.child('kind').val() === 1 || newData.child('kind').val() === 2 || newData.child('kind').val() === 3 || newData.child('kind').val() === 6 || newData.child('kind').val() === 7 || newData.child('kind').val() === 9)",
           ".validate": "newData.hasChildren(['ein', 'created', 'date', 'kind', 'comment', 'photo']) && (auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3' || (newData.child('comment').val() !== '' || newData.child('photo').val() !== ''))",
           "ein": {
             ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,20}$/)"
@@ -79,6 +79,9 @@
           },
           "decided": {
             ".validate": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3'"
+          },
+          "count": {
+            ".validate": "(auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3') && newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
           }
         }
       }
