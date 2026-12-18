@@ -20,6 +20,42 @@
         "ঢাকা": 15.1
       },
       "title": "বিএমডি ঢাকা পূর্বাভাস"
+    },
+    {
+      "category": "temperature",
+      "kind": "min",
+      "title": "বিএমডি স্টেশন পর্যবেক্ষণ",
+      "url": "https://server8.bmd.gov.bd/file/2026/12/18/pdf/213964.pdf#page=2",
+      "issuedDate": "2026-12-18",
+      "values": {
+        "ঢাকা": 13.4,
+        "খুলনা": 13.4,
+        "বরিশাল": 12.5,
+        "চট্টগ্রাম": 14.5,
+        "তেঁতুলিয়া": 7.6
+      }
+    },
+    {
+      "category": "weather",
+      "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
+      "url": "https://server8.bmd.gov.bd/file/2026/12/18/pdf/213964.pdf",
+      "issuedDate": "2026-12-18",
+      "special": false,
+      "period": "শুরু 09 AM (পরবর্তী ২৪ ঘণ্টা)",
+      "details": [
+        {
+          "label": "বৃষ্টিপাত",
+          "text": "দেশজুড়ে আবহাওয়া শুষ্ক থাকতে পারে, আকাশ সাময়িকভাবে আংশিক মেঘলা থাকতে পারে।"
+        },
+        {
+          "label": "কুয়াশা",
+          "text": "Moderate to thick fog may occur over the riverbasins and light to moderate fog may occur elsewhere over the country during late night to morning. (মূল বুলেটিনের ভাষায়)"
+        },
+        {
+          "label": "তাপমাত্রা",
+          "text": "Night temperature may remain nearly unchanged and day temperature may rise slightly over Khulna, Barishal & Chattogram divisions and it may remain nearly unchanged elsewhere over the country. (মূল বুলেটিনের ভাষায়)"
+        }
+      ]
     }
   ]
 }
