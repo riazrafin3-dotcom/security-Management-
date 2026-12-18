@@ -1,0 +1,60 @@
+{
+  "appOpsV1": {
+    ".read": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3'",
+    ".write": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3'",
+    "maintenanceReady": {
+      ".read": "auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && (root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'employee' || root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor')",
+      ".validate": "newData.isBoolean()"
+    },
+    "monitorEnabled": {
+      ".read": "auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && (root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'employee' || root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor')",
+      ".validate": "newData.isBoolean()"
+    },
+    "window": {
+      ".read": "auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && (root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'employee' || root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor')",
+      ".validate": "newData.hasChildren(['startAt','endAt']) && newData.child('startAt').isNumber() && newData.child('endAt').isNumber() && newData.child('startAt').val() >= 0 && newData.child('startAt').val() < newData.child('endAt').val() && newData.child('endAt').val() < 253402300800000",
+      "startAt": {
+        ".validate": "newData.isNumber() && newData.val() % 1 === 0"
+      },
+      "endAt": {
+        ".validate": "newData.isNumber() && newData.val() % 1 === 0"
+      },
+      "$other": {
+        ".validate": false
+      }
+    },
+    "allow": {
+      "$ein": {
+        ".read": "(auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && (root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'employee' || root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor')) && root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val() === $ein",
+        ".validate": "$ein.matches(/^[0-9]{1,20}$/) && newData.val() === true"
+      }
+    },
+    "$other": {
+      ".validate": false
+    }
+  },
+  "appUsageV1": {
+    ".read": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3'",
+    ".write": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3'",
+    "$month": {
+      "$uid": {
+        "$day": {
+          "opens": {
+            ".write": "(auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && (root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'employee' || root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor')) && auth.uid === $uid && root.child('appOpsV1').child('monitorEnabled').val() === true && ((auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3') || root.child('appOpsV1').child('maintenanceReady').val() !== true || !root.child('appOpsV1').child('window').exists() || now < root.child('appOpsV1').child('window').child('startAt').val() || now >= root.child('appOpsV1').child('window').child('endAt').val() || ((auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && (root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'employee' || root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor')) && root.child('appOpsV1').child('allow').child(root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val()).val() === true)) && $month.matches(/^[0-9]{4}-(0[1-9]|1[0-2])$/) && $day.matches(/^(0[1-9]|[12][0-9]|3[01])$/) && newData.exists()",
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 10000 && ((!data.exists() && newData.val() <= 2000) || (data.exists() && newData.val() >= data.val() && newData.val() - data.val() <= 2000))"
+          },
+          "payloadBytes": {
+            ".write": "(auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && (root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'employee' || root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor')) && auth.uid === $uid && root.child('appOpsV1').child('monitorEnabled').val() === true && ((auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3') || root.child('appOpsV1').child('maintenanceReady').val() !== true || !root.child('appOpsV1').child('window').exists() || now < root.child('appOpsV1').child('window').child('startAt').val() || now >= root.child('appOpsV1').child('window').child('endAt').val() || ((auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && (root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'employee' || root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor')) && root.child('appOpsV1').child('allow').child(root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val()).val() === true)) && $month.matches(/^[0-9]{4}-(0[1-9]|1[0-2])$/) && $day.matches(/^(0[1-9]|[12][0-9]|3[01])$/) && newData.exists()",
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 1000000000 && ((!data.exists() && newData.val() <= 100000000) || (data.exists() && newData.val() >= data.val() && newData.val() - data.val() <= 100000000))"
+          },
+          "menus": {
+            "$menuKey": {
+              ".write": "(auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && (root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'employee' || root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor')) && auth.uid === $uid && root.child('appOpsV1').child('monitorEnabled').val() === true && ((auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3') || root.child('appOpsV1').child('maintenanceReady').val() !== true || !root.child('appOpsV1').child('window').exists() || now < root.child('appOpsV1').child('window').child('startAt').val() || now >= root.child('appOpsV1').child('window').child('endAt').val() || ((auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && (root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'employee' || root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor')) && root.child('appOpsV1').child('allow').child(root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val()).val() === true)) && $month.matches(/^[0-9]{4}-(0[1-9]|1[0-2])$/) && $day.matches(/^(0[1-9]|[12][0-9]|3[01])$/) && newData.exists() && $menuKey.matches(/^(notifications|home|overtime|duty|chart|rvOut|rvEval|leave|uniform|stock|demand|deposit|profile)$/)",
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 10000 && ((!data.exists() && newData.val() <= 2000) || (data.exists() && newData.val() >= data.val() && newData.val() - data.val() <= 2000))"
+            }
+          }
+        }
+      }
+    }
+  }
+}
