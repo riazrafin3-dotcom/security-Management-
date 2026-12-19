@@ -1,0 +1,59 @@
+{
+  "shaktiDelegationsV1": {
+    ".read": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3'",
+    ".write": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3'",
+    "requests": {
+      "$uid": {
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && root.child('securityAccessV2/accounts').child(auth.uid).child('role').val() === 'supervisor' && root.child('shakti_erp_db/backdatePermissions').child(root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val()).child('active').val() === true && newData.child('actor').val() === root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val() && !data.exists() && newData.exists() && !newData.hasChild('state') && !newData.hasChild('decided') && !newData.hasChild('note') && ((newData.child('kind').val() === 'stockEdit' && root.child('shakti_erp_db/backdatePermissions').child(root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val()).child('stockEdit').val() === true) || (newData.child('kind').val() === 'residence' && root.child('shakti_erp_db/backdatePermissions').child(root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val()).child('residence').val() === true && root.child('securityAccessV2/operations/views/assignments').child(newData.child('actor').val()).child(newData.child('worker').val()).val() === true && newData.child('worker').val() !== newData.child('actor').val()))",
+          ".validate": "newData.hasChildren(['kind','actor','created','reason']) && ((newData.child('kind').val() === 'stockEdit' && newData.hasChildren(['recordId','oldQty','newQty','photo']) && !newData.hasChild('worker') && !newData.hasChild('start') && !newData.hasChild('end')) || (newData.child('kind').val() === 'residence' && newData.hasChildren(['worker','start','end']) && newData.child('end').val() > newData.child('start').val() && !newData.hasChild('recordId') && !newData.hasChild('photo') && !newData.hasChild('newQty') && !newData.hasChild('oldQty')))",
+          "kind": {
+            ".validate": "newData.val() === 'stockEdit' || newData.val() === 'residence'"
+          },
+          "actor": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,20}$/)"
+          },
+          "created": {
+            ".validate": "(auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3') || (newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000)"
+          },
+          "reason": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000"
+          },
+          "recordId": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,30}$/)"
+          },
+          "oldQty": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+          },
+          "newQty": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000"
+          },
+          "photo": {
+            ".validate": "newData.isString() && newData.val().length <= 350000 && (newData.val() === '' || newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/))"
+          },
+          "worker": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,20}$/)"
+          },
+          "start": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+          "end": {
+            ".validate": "newData.isNumber() && newData.val() < 253402300800000"
+          },
+          "state": {
+            ".validate": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3' && (newData.val() === 'Approved' || newData.val() === 'Rejected')"
+          },
+          "decided": {
+            ".validate": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3' && newData.isNumber()"
+          },
+          "note": {
+            ".validate": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3' && newData.isString() && newData.val().length <= 1000"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    }
+  }
+}
