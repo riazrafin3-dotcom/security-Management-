@@ -238,6 +238,42 @@ def archive():
         result=json.dumps(new,ensure_ascii=False,indent=2)+"\n"
         if not target.exists() or target.read_text(encoding="utf-8")!=result:target.write_text(result,encoding="utf-8")
 
+def regional_feed(fetch,now):
+    """Collect public headlines by region. Never receive device location."""
+    import xml.etree.ElementTree as ET
+    from email.utils import parsedate_to_datetime
+    from urllib.parse import urlencode
+    from concurrent.futures import ThreadPoolExecutor
+    def collect_region(region):
+        rows=[]
+        try:
+            params=urlencode(dict(q=region+' when:1d',hl='bn',gl='BD',ceid='BD:bn'))
+            raw=fetch('https://news.google.com/rss/search?'+params)
+            if b'<!DOCTYPE' in raw or b'<!ENTITY' in raw:return []
+            for item in ET.fromstring(raw).findall('./channel/item'):
+                try:
+                    stamp=parsedate_to_datetime(item.findtext('pubDate'))
+                    title=item.findtext('title').rsplit(' - ',1)[0].strip()
+                    url=item.findtext('link')
+                    source=item.findtext('source')
+                    if not title or not source or not url.startswith('https://news.google.com/') or not 0<=(now-stamp).total_seconds()<86400:continue
+                    rows.append([int(stamp.timestamp()),title[:180],source[:65],url])
+                except Exception:continue
+        except Exception as exc:print('Regional feed unavailable',type(exc).__name__)
+        return rows
+    path=Path('bulletins/regions.json')
+    old=json.loads(path.read_text()).get('rows',[]) if path.exists() else []
+    regions=['ঢাকা','সাভার OR আশুলিয়া OR ধামরাই','গাজীপুর OR নারায়ণগঞ্জ OR নরসিংদী','মিরপুর OR বনানী OR পূর্বাচল OR উত্তরা','চট্টগ্রাম OR কক্সবাজার OR কুমিল্লা','খুলনা OR যশোর','রাজশাহী OR বগুড়া','সিলেট OR মৌলভীবাজার','রংপুর OR দিনাজপুর','বরিশাল OR পটুয়াখালী','ময়মনসিংহ OR জামালপুর','বাংলাদেশ অগ্নিকাণ্ড OR অবরোধ OR সংঘর্ষ OR দুর্ঘটনা']
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        groups=list(pool.map(collect_region,regions))
+    unique={}
+    for group in groups+[old]:
+        for row in sorted(group,reverse=True):
+            if 0<=now.timestamp()-row[0]<86400:unique.setdefault(row[1],row)
+    print('Regional headlines',len(unique))
+    if any(groups):
+        path.write_text(json.dumps(dict(checked=int(now.timestamp()),rows=sorted(unique.values(),reverse=True)[:900]),ensure_ascii=False),encoding='utf8')
+
 def home_updates():
     import xml.etree.ElementTree as ET
     from urllib.parse import urlencode
@@ -295,6 +331,9 @@ def home_updates():
     for i,rows in enumerate(news):
         if not rows and old.get('news'):news[i]=[r for r in old['news'][i] if 0<=now.timestamp()-r[0]<86400]
     path.write_text(json.dumps(dict(checked=int(now.timestamp()),forecast=forecast,news=news),ensure_ascii=False))
+
+    try:regional_feed(fetch,now)
+    except Exception as exc:print('Regional collection failed',type(exc).__name__)
 
 if __name__=="__main__":
     try:home_updates()
