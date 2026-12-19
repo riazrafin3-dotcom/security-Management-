@@ -2,6 +2,20 @@
   "date": "2026-12-19",
   "items": [
     {
+      "category": "temperature",
+      "kind": "min",
+      "title": "বিএমডি স্টেশন পর্যবেক্ষণ",
+      "url": "https://server6.bmd.gov.bd/file/2026/12/19/pdf/214004.pdf#page=2",
+      "issuedDate": "2026-12-19",
+      "values": {
+        "ঢাকা": 13.5,
+        "খুলনা": 11.6,
+        "বরিশাল": 10.8,
+        "চট্টগ্রাম": 13.4,
+        "তেঁতুলিয়া": 9.0
+      }
+    },
+    {
       "category": "weather",
       "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
       "url": "https://server6.bmd.gov.bd/file/2026/12/17/pdf/213919.pdf",
@@ -20,6 +34,28 @@
         {
           "label": "কুয়াশা",
           "text": "মধ্যরাত থেকে সকাল পর্যন্ত নদী অববাহিকা ও আশপাশে মাঝারি থেকে ঘন কুয়াশা, অন্যত্র হালকা থেকে মাঝারি কুয়াশা হতে পারে।"
+        }
+      ]
+    },
+    {
+      "category": "weather",
+      "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
+      "url": "https://server6.bmd.gov.bd/file/2026/12/19/pdf/214004.pdf",
+      "issuedDate": "2026-12-19",
+      "special": false,
+      "period": "শুরু 09 AM (পরবর্তী ২৪ ঘণ্টা)",
+      "details": [
+        {
+          "label": "বৃষ্টিপাত",
+          "text": "দেশজুড়ে আবহাওয়া শুষ্ক থাকতে পারে, আকাশ সাময়িকভাবে আংশিক মেঘলা থাকতে পারে।"
+        },
+        {
+          "label": "তাপমাত্রা",
+          "text": "Night temperature may rise slightly and Day temperature may remain nearly unchanged over the country. (মূল বুলেটিনের ভাষায়)"
+        },
+        {
+          "label": "কুয়াশা",
+          "text": "Moderate to thick fog may occur over the river basins & northwestern part and light to moderate fog may occur elsewhere over the country during late night to morning. (মূল বুলেটিনের ভাষায়)"
         }
       ]
     },

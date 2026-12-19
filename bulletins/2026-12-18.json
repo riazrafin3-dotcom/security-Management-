@@ -23,6 +23,20 @@
     },
     {
       "category": "temperature",
+      "kind": "max",
+      "title": "বিএমডি স্টেশন পর্যবেক্ষণ",
+      "url": "https://server6.bmd.gov.bd/file/2026/12/19/pdf/214004.pdf#page=2",
+      "issuedDate": "2026-12-19",
+      "values": {
+        "ঢাকা": 24.0,
+        "খুলনা": 24.0,
+        "বরিশাল": 24.5,
+        "চট্টগ্রাম": 25.5,
+        "তেঁতুলিয়া": 22.0
+      }
+    },
+    {
+      "category": "temperature",
       "kind": "min",
       "title": "বিএমডি স্টেশন পর্যবেক্ষণ",
       "url": "https://server8.bmd.gov.bd/file/2026/12/18/pdf/213964.pdf#page=2",
