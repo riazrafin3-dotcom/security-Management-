@@ -159,7 +159,7 @@ def collect_minimum():
         html=response.read(2000000).decode("utf-8","replace")
     # Strip markup so separate superscript degree and numeric elements remain searchable.
     plain=" ".join(unescape(re.sub(r"<[^>]+>"," ",html)).split())
-    found=re.search(r"Today\s*\((\d{1,2}[./-]\d{1,2}[./-]20\d{2})\)\s*country(?:'s)?\s+lowest\s+minimum\s+temperature\s+is\s*([0-9]+(?:\.[0-9]+)?)\s*[°0º]?\s*C\s*recorded\s+at\s+([A-Za-z]+)",plain,re.I)
+    found=re.search(r"Today\s*\((\d{1,2}[./-]\d{1,2}[./-]20\d{2})\)\s*(?:the\s+)?country(?:['’]s)?\s+lowest\s+minimum\s+temperature\s+is\s*([0-9]+(?:\.[0-9]+)?)\s*[°0º]?\s*C\s*recorded\s+at\s+([A-Za-z]+)",plain,re.I)
     if not found:return {}
     date=date_from_string(found.group(1));value=float(found.group(2));name=found.group(3).capitalize()
     if not date or not -20<=value<=60:return {}
@@ -234,4 +234,66 @@ def archive():
         new={"date":date,"items":sorted(merged.values(),key=lambda item:(item["category"],item["url"]))}
         result=json.dumps(new,ensure_ascii=False,indent=2)+"\n"
         if not target.exists() or target.read_text(encoding="utf-8")!=result:target.write_text(result,encoding="utf-8")
-if __name__=="__main__":archive()
+
+def home_updates():
+    import xml.etree.ElementTree as ET
+    from urllib.parse import urlencode
+    from email.utils import parsedate_to_datetime
+    from concurrent.futures import ThreadPoolExecutor
+    now=dt.datetime.now(dt.timezone.utc)
+    def fetch(url):
+        req=Request(url,headers={'User-Agent':'SecurityManagementDashboard/1.0 (https://github.com/riazrafin3-dotcom/security-Management-)'})
+        with urlopen(req,timeout=14) as r:return r.read(2500000)
+    def wx(pair):
+        try:
+            data=json.loads(fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=%s&lon=%s'%pair))
+            out=[]
+            for point in data['properties']['timeseries'][:16]:
+                detail=point['data']['instant']['details']
+                hour=point['data'].get('next_1_hours',{})
+                out.append([point['time'],detail['air_temperature'],round(detail['wind_speed']*3.6),hour.get('summary',{}).get('symbol_code',''),hour.get('details',{}).get('precipitation_amount')])
+            return out
+        except Exception as e:
+            print('Weather unavailable',type(e).__name__)
+            return []
+    def headlines(place):
+        try:
+            params=urlencode(dict(q=place+' (আগুন OR অগ্নিকাণ্ড OR বিক্ষোভ OR অবরোধ OR সমাবেশ OR যানজট OR সংঘর্ষ OR মিছিল OR হরতাল OR দুর্ঘটনা OR কুয়াশা OR বিদ্যুৎ OR বিস্ফোরণ) when:1d',hl='bn',gl='BD',ceid='BD:bn'))
+            raw=fetch('https://news.google.com/rss/search?'+params)
+            if b'<!DOCTYPE' in raw or b'<!ENTITY' in raw:return []
+            rows=[]
+            for item in ET.fromstring(raw).findall('./channel/item'):
+                try:
+                    when=parsedate_to_datetime(item.findtext('pubDate'))
+                    if not 0<=(now-when).total_seconds()<86400:continue
+                    link=item.findtext('link')
+                    if not link.startswith('https://news.google.com/'):continue
+                    title=item.findtext('title').rsplit(' - ',1)[0]
+                    if not re.search('আগুন|অগ্নি|বিক্ষোভ|অবরোধ|সমাবেশ|যানজট|সংঘর্ষ|মিছিল|হরতাল|দুর্ঘটনা|কু[য়য]াশা|বিদ্যুৎ|বিস্ফোরণ',title):continue
+                    if place!='বাংলাদেশ' and place not in title:continue
+                    if place=='মিরপুর' and 'কুষ্টি' in title:continue
+                    if not item.findtext('source'):continue
+                    rows.append([int(when.timestamp()),title[:160],item.findtext('source')[:65],link])
+                except Exception:continue
+            return sorted(rows,reverse=True)[:(16 if place=='বাংলাদেশ' else 4)]
+        except Exception as e:
+            print('Headlines unavailable',type(e).__name__)
+            return []
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        forecast=list(pool.map(wx,[(23.81,90.37),(23.86,90.30),(23.84,90.51),(23.79,90.40)]))
+        news=list(pool.map(headlines,['মিরপুর','সাভার','পূর্বাচল','বনানী','বাংলাদেশ']))
+    print('Home data',list(map(len,forecast)),list(map(len,news)))
+    path=Path('bulletins/home.json')
+    path.parent.mkdir(exist_ok=True)
+    old=json.loads(path.read_text()) if path.exists() else {}
+    for i,rows in enumerate(forecast):
+        if not rows and old.get('forecast'):forecast[i]=old['forecast'][i]
+    for i,rows in enumerate(news):
+        if not rows and old.get('news'):news[i]=[r for r in old['news'][i] if 0<=now.timestamp()-r[0]<86400]
+    path.write_text(json.dumps(dict(checked=int(now.timestamp()),forecast=forecast,news=news),ensure_ascii=False))
+
+if __name__=="__main__":
+    try:home_updates()
+    except Exception as error:print("Home update failed",type(error).__name__)
+    archive()
+
