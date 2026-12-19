@@ -1,0 +1,62 @@
+{
+  "shaktiUsageV1": {
+    ".read": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3'",
+    ".write": "auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3'",
+    "enabled": {
+      ".read": "(auth != null && auth.uid === '8ejUH44XSSUcbti0WPJ3NdWdTRC3') || (auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true)",
+      ".validate": "newData.isBoolean()"
+    },
+    "days": {
+      "$month": {
+        "$date": {
+          "$uid": {
+            "$session": {
+              ".write": "auth != null && root.child('securityAccessV2/accounts').child(auth.uid).child('active').val() === true && auth.uid === $uid && root.child('shaktiUsageV1/enabled').val() === true && ($month.matches(/^[0-9]{4}-[0-9]{2}$/)) && ($date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)) && ($session.matches(/^[A-Za-z0-9-]{1,64}$/)) && newData.exists() && newData.child('ein').val() === root.child('securityAccessV2/accounts').child(auth.uid).child('ein').val() && newData.child('role').val() === root.child('securityAccessV2/accounts').child(auth.uid).child('role').val()",
+              ".validate": "newData.hasChildren(['ein','role','opens','bytes','measured','updatedAt'])",
+              "ein": {
+                ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,20}$/)"
+              },
+              "role": {
+                ".validate": "newData.val() === 'employee' || newData.val() === 'supervisor' || newData.val() === 'admin'"
+              },
+              "opens": {
+                ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1)"
+              },
+              "bytes": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"
+              },
+              "measured": {
+                ".validate": "newData.isBoolean()"
+              },
+              "updatedAt": {
+                ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+              },
+              "menus": {
+                "$menu": {
+                  ".validate": "$menu.matches(/^(dashboard|adminPending|duties|publishedChart|empPortal|leaves|uniforms|stock|dailyOffdayAdmin|empStatus|monthlyReport|streakMonitor|whatsappNumbers|adminSecurity|rvOut|rvEval|threeReports|demandsSection|ppSection|usageMonitor|notifications|home|overtime|duty|chart|leave|uniform|demand|deposit|profile|setup)$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+                }
+              },
+              "$other": {
+                ".validate": "false"
+              }
+            }
+          }
+        }
+      }
+    },
+    "quota": {
+      "$month": {
+        ".validate": "$month.matches(/^[0-9]{4}-[0-9]{2}$/) && newData.hasChildren(['gb','at'])",
+        "gb": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "at": {
+          ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    }
+  }
+}
