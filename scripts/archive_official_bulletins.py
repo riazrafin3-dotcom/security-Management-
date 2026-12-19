@@ -295,9 +295,9 @@ def home_updates():
         except Exception as e:
             print('Weather unavailable',type(e).__name__)
             return []
-    def headlines(place):
+    def headlines(place, related=()):
         try:
-            params=urlencode(dict(q=(place+' (আগুন OR অগ্নিকাণ্ড OR বিক্ষোভ OR অবরোধ OR সমাবেশ OR যানজট OR সংঘর্ষ OR মিছিল OR হরতাল OR দুর্ঘটনা OR কুয়াশা OR বিদ্যুৎ OR বিস্ফোরণ) when:1d' if place=='বাংলাদেশ' else place+' when:1d'),hl='bn',gl='BD',ceid='BD:bn'))
+            params=urlencode(dict(q=(place+' (আগুন OR অগ্নিকাণ্ড OR বিক্ষোভ OR অবরোধ OR সমাবেশ OR যানজট OR সংঘর্ষ OR মিছিল OR হরতাল OR দুর্ঘটনা OR কুয়াশা OR বিদ্যুৎ OR বিস্ফোরণ) when:1d' if place=='বাংলাদেশ' else '('+' OR '.join([place,*related])+') when:1d'),hl='bn',gl='BD',ceid='BD:bn'))
             raw=fetch('https://news.google.com/rss/search?'+params)
             if b'<!DOCTYPE' in raw or b'<!ENTITY' in raw:return []
             rows=[]
@@ -309,7 +309,7 @@ def home_updates():
                     if not link.startswith('https://news.google.com/'):continue
                     title=item.findtext('title').rsplit(' - ',1)[0]
                     if not re.search('আগুন|অগ্নি|বিক্ষোভ|অবরোধ|সমাবেশ|যানজট|সংঘর্ষ|মিছিল|হরতাল|দুর্ঘটনা|কু[য়য]াশা|বিদ্যুৎ|বিস্ফোরণ',title):continue
-                    if place!='বাংলাদেশ' and place not in title:continue
+                    if place!='বাংলাদেশ' and not any(q in title for q in [place,*related]):continue
                     if any(row[1]==title[:160] for row in rows):continue
                     if place=='মিরপুর' and 'কুষ্টি' in title:continue
                     if not item.findtext('source'):continue
@@ -319,18 +319,33 @@ def home_updates():
         except Exception as e:
             print('Headlines unavailable',type(e).__name__)
             return []
+    # Nearby public forecast-grid points. Exact gate coordinates are not in this repository.
+    forecast_config='duty-post-grid-v2'
+    points=[(23.82,90.36),(23.84,90.32),(23.84,90.48),(23.80,90.40)]
+    locations=[('মিরপুর',('পল্লবী',)),('সাভার',('বিরুলিয়া',)),('পূর্বাচল',('রূপগঞ্জ',)),('বনানী',()),('বাংলাদেশ',())]
     with ThreadPoolExecutor(max_workers=3) as pool:
-        forecast=list(pool.map(wx,[(23.81,90.37),(23.86,90.30),(23.84,90.51),(23.79,90.40)]))
-        news=list(pool.map(headlines,['মিরপুর','সাভার','পূর্বাচল','বনানী','বাংলাদেশ']))
+        forecast=list(pool.map(wx,points))
+        news=list(pool.map(lambda item:headlines(*item),locations))
     print('Home data',list(map(len,forecast)),list(map(len,news)))
     path=Path('bulletins/home.json')
     path.parent.mkdir(exist_ok=True)
     old=json.loads(path.read_text()) if path.exists() else {}
+    checked=int(now.timestamp())
+    old_weather=old.get('forecast') or []
+    old_checked=old.get('weatherChecked') or []
+    weather_checked=[]
     for i,rows in enumerate(forecast):
-        if not rows and old.get('forecast'):forecast[i]=old['forecast'][i]
+        fresh=checked if rows else 0
+        if not rows and old.get('forecastConfig')==forecast_config and i<len(old_weather) and i<len(old_checked):
+            last=old_checked[i]
+            if isinstance(last,(int,float)) and 0<=checked-last<12*3600:
+                forecast[i]=old_weather[i]
+                fresh=last
+        weather_checked.append(fresh)
+    old_news=old.get('news') or []
     for i,rows in enumerate(news):
-        if not rows and old.get('news'):news[i]=[r for r in old['news'][i] if 0<=now.timestamp()-r[0]<86400]
-    path.write_text(json.dumps(dict(checked=int(now.timestamp()),forecast=forecast,news=news),ensure_ascii=False))
+        if not rows and i<len(old_news): news[i]=[r for r in old_news[i] if 0<=checked-r[0]<86400]
+    path.write_text(json.dumps(dict(checked=checked,forecast=forecast,news=news,forecastConfig=forecast_config,weatherChecked=weather_checked),ensure_ascii=False))
 
     # Fixed public town centres only. No per-user queries.
     centres=[["ঢাকা",23.73,90.41],["মিরপুর",23.81,90.37],["বনানী",23.79,90.4],["সাভার",23.86,90.26],["পূর্বাচল",23.84,90.51],["আশুলিয়া",23.89,90.32],["উত্তরা",23.87,90.4],["ধানমন্ডি",23.746,90.376],["গুলশান",23.79,90.416],["মোহাম্মদপুর",23.766,90.358],["বাড্ডা",23.78,90.43],["মতিঝিল",23.73,90.42],["রামপুরা",23.76,90.425],["তেজগাঁও",23.76,90.4],["যাত্রাবাড়ী",23.71,90.44],["কেরানীগঞ্জ",23.69,90.35],["টঙ্গী",23.9,90.41],["ধামরাই",23.92,90.21],["গাজীপুর",24,90.42],["নারায়ণগঞ্জ",23.62,90.5],["নরসিংদী",23.92,90.72],["মুন্সিগঞ্জ",23.54,90.53],["মানিকগঞ্জ",23.86,90],["টাঙ্গাইল",24.25,89.92],["কিশোরগঞ্জ",24.44,90.78],["ফরিদপুর",23.61,89.84],["রাজবাড়ী",23.76,89.65],["গোপালগঞ্জ",23.01,89.83],["মাদারীপুর",23.17,90.2],["শরীয়তপুর",23.22,90.35],["ময়মনসিংহ",24.75,90.41],["জামালপুর",24.92,89.95],["শেরপুর",25.02,90.02],["নেত্রকোনা",24.88,90.73],["চট্টগ্রাম",22.35,91.83],["কক্সবাজার",21.43,92],["কুমিল্লা",23.46,91.18],["ফেনী",23.01,91.4],["ব্রাহ্মণবাড়িয়া",23.96,91.11],["নোয়াখালী",22.87,91.1],["চাঁদপুর",23.23,90.67],["লক্ষ্মীপুর",22.94,90.83],["খাগড়াছড়ি",23.11,91.99],["বান্দরবান",22.2,92.22],["রাঙামাটি",22.65,92.18],["সিলেট",24.89,91.87],["সুনামগঞ্জ",25.07,91.4],["মৌলভীবাজার",24.48,91.77],["হবিগঞ্জ",24.37,91.42],["খুলনা",22.82,89.55],["যশোর",23.17,89.21],["সাতক্ষীরা",22.72,89.07],["বাগেরহাট",22.65,89.78],["নড়াইল",23.17,89.51],["মাগুরা",23.49,89.42],["ঝিনাইদহ",23.54,89.17],["কুষ্টিয়া",23.9,89.12],["চুয়াডাঙ্গা",23.64,88.84],["মেহেরপুর",23.76,88.63],["বরিশাল",22.7,90.37],["পটুয়াখালী",22.36,90.33],["পিরোজপুর",22.58,89.98],["ঝালকাঠি",22.64,90.2],["বরগুনা",22.16,90.12],["ভোলা",22.69,90.65],["রাজশাহী",24.37,88.6],["বগুড়া",24.85,89.37],["পাবনা",24,89.24],["সিরাজগঞ্জ",24.45,89.7],["নাটোর",24.41,88.99],["নওগাঁ",24.81,88.95],["চাঁপাইনবাবগঞ্জ",24.6,88.28],["জয়পুরহাট",25.1,89.02],["রংপুর",25.75,89.25],["দিনাজপুর",25.63,88.64],["নীলফামারী",25.93,88.86],["পঞ্চগড়",26.34,88.56],["ঠাকুরগাঁও",26.03,88.47],["লালমনিরহাট",25.91,89.45],["কুড়িগ্রাম",25.81,89.64],["গাইবান্ধা",25.33,89.54]]
