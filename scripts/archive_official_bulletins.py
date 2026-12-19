@@ -133,6 +133,7 @@ def extract_pdf(url):
 
 # These data are observations, never predicted daily maxima/minima.
 STATION_NAMES={"Dhaka":"ঢাকা","Khulna":"খুলনা","Barishal":"বরিশাল","Chattogram":"চট্টগ্রাম","Tetulia":"তেঁতুলিয়া"}
+STATION_NAMES.update({"Tangail":"টাঙ্গাইল","Faridpur":"ফরিদপুর","Madaripur":"মাদারীপুর","Gopalganj":"গোপালগঞ্জ","Nikli":"নিকলী","Aricha":"আরিচা","Narsingdi":"নরসিংদী","Narayanganj":"নারায়ণগঞ্জ","Rajshahi":"রাজশাহী","Ishurdi":"ঈশ্বরদী","Bogura":"বগুড়া","Badalgachhi":"বদলগাছী","Tarash":"তাড়াশ","Baghabari":"বাঘাবাড়ী","Rangpur":"রংপুর","Dinajpur":"দিনাজপুর","Sayedpur":"সৈয়দপুর","Rajarhat":"রাজারহাট","Dimla":"ডিমলা","Mymensingh":"ময়মনসিংহ","Netrokona":"নেত্রকোনা","Sylhet":"সিলেট","Srimangal":"শ্রীমঙ্গল","Rangamati":"রাঙামাটি","Cumilla":"কুমিল্লা","Chandpur":"চাঁদপুর","M[.]Court":"মাইজদী","Feni":"ফেনী","Cox[’']s\\s*Bazar":"কক্সবাজার","Sandwip":"সন্দ্বীপ","Sitakunda":"সীতাকুণ্ড","Hatiya":"হাতিয়া","Kutubdia":"কুতুবদিয়া","Teknaf":"টেকনাফ","Ambagan":"আমবাগান","Bandarban":"বান্দরবান","Ramgati":"রামগতি","Mongla":"মোংলা","Satkhira":"সাতক্ষীরা","Jashore":"যশোর","Chuadanga":"চুয়াডাঙ্গা","Kumarkhali":"কুমারখালী","Koyra":"কয়রা","Patuakhali":"পটুয়াখালী","Khepupara":"খেপুপাড়া","Bhola":"ভোলা"})
 def extract_station_temperatures(text, issued, url):
     # Morning report's observation table explicitly labels yesterday's max and today's min.
     match=re.search(r"maximum\s+temperature\s+of\s+yesterday\s*,?\s*minimum\s+temperature\s+of\s+today",text,re.I)
@@ -140,9 +141,11 @@ def extract_station_temperatures(text, issued, url):
     body=text[match.end():]
     body=re.split(r"Rain Category|Heat Wave|Page\s*-\s*2",body,maxsplit=1,flags=re.I)[0]
     max_values,min_values={},{}
+    body=re.sub(r'Gopalgo\s+nj','Gopalganj',body,flags=re.I)
+    body=re.sub(r'Bagh\s+abari','Baghabari',body,flags=re.I)
     for name,bn in STATION_NAMES.items():
         # A station name must be immediately followed by rainfall, max and min fields.
-        found=re.search(r"\b"+name+r"\s+(?:\d+(?:\.\d+)?|Tr|N/A)\s+(\d{1,2}\.\d|N/A)\s+(\d{1,2}\.\d|N/A)(?![\d.])",body,re.I)
+        found=re.search(r"\b"+name+r"\s+(?:\d+(?:\.\d+)?|Tr|Trace|N/A)\s+(\d{1,2}\.\d|N/A)\s+(\d{1,2}\.\d|N/A)(?![\d.])",body,re.I)
         if not found:continue
         for value,target in zip(found.groups(),(max_values,min_values)):
             if value!="N/A" and -20<=float(value)<=60:target[bn]=float(value)
@@ -258,7 +261,7 @@ def home_updates():
             return []
     def headlines(place):
         try:
-            params=urlencode(dict(q=place+' (আগুন OR অগ্নিকাণ্ড OR বিক্ষোভ OR অবরোধ OR সমাবেশ OR যানজট OR সংঘর্ষ OR মিছিল OR হরতাল OR দুর্ঘটনা OR কুয়াশা OR বিদ্যুৎ OR বিস্ফোরণ) when:1d',hl='bn',gl='BD',ceid='BD:bn'))
+            params=urlencode(dict(q=(place+' (আগুন OR অগ্নিকাণ্ড OR বিক্ষোভ OR অবরোধ OR সমাবেশ OR যানজট OR সংঘর্ষ OR মিছিল OR হরতাল OR দুর্ঘটনা OR কুয়াশা OR বিদ্যুৎ OR বিস্ফোরণ) when:1d' if place=='বাংলাদেশ' else place+' when:1d'),hl='bn',gl='BD',ceid='BD:bn'))
             raw=fetch('https://news.google.com/rss/search?'+params)
             if b'<!DOCTYPE' in raw or b'<!ENTITY' in raw:return []
             rows=[]
@@ -271,6 +274,7 @@ def home_updates():
                     title=item.findtext('title').rsplit(' - ',1)[0]
                     if not re.search('আগুন|অগ্নি|বিক্ষোভ|অবরোধ|সমাবেশ|যানজট|সংঘর্ষ|মিছিল|হরতাল|দুর্ঘটনা|কু[য়য]াশা|বিদ্যুৎ|বিস্ফোরণ',title):continue
                     if place!='বাংলাদেশ' and place not in title:continue
+                    if any(row[1]==title[:160] for row in rows):continue
                     if place=='মিরপুর' and 'কুষ্টি' in title:continue
                     if not item.findtext('source'):continue
                     rows.append([int(when.timestamp()),title[:160],item.findtext('source')[:65],link])
