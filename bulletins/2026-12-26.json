@@ -22,6 +22,28 @@
           "text": "Night and day temperature may rise slightly over the country. (মূল বুলেটিনের ভাষায়)"
         }
       ]
+    },
+    {
+      "category": "weather",
+      "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
+      "url": "https://server6.bmd.gov.bd/file/2026/12/22/pdf/214222.pdf",
+      "issuedDate": "2026-12-22",
+      "special": false,
+      "period": "শুরু 06 PM (পরবর্তী ২৪ ঘণ্টা)",
+      "details": [
+        {
+          "label": "বৃষ্টিপাত",
+          "text": "দেশজুড়ে আবহাওয়া শুষ্ক থাকতে পারে, আকাশ সাময়িকভাবে আংশিক মেঘলা থাকতে পারে।"
+        },
+        {
+          "label": "তাপমাত্রা",
+          "text": "Night and day temperature may rise slightly over the country. (মূল বুলেটিনের ভাষায়)"
+        },
+        {
+          "label": "কুয়াশা",
+          "text": "Moderate to thick fog may occur over the country during late night to morning. (মূল বুলেটিনের ভাষায়)"
+        }
+      ]
     }
   ]
 }
