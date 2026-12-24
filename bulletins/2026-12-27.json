@@ -44,6 +44,28 @@
           "text": "দেশজুড়ে রাত ও দিনের তাপমাত্রা প্রায় অপরিবর্তিত থাকতে পারে।"
         }
       ]
+    },
+    {
+      "category": "weather",
+      "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
+      "url": "https://server8.bmd.gov.bd/file/2026/12/24/pdf/214314.pdf",
+      "issuedDate": "2026-12-24",
+      "special": false,
+      "period": "শুরু 09 AM (পরবর্তী ২৪ ঘণ্টা)",
+      "details": [
+        {
+          "label": "বৃষ্টিপাত",
+          "text": "দেশজুড়ে আবহাওয়া শুষ্ক থাকতে পারে, আকাশ সাময়িকভাবে আংশিক মেঘলা থাকতে পারে।"
+        },
+        {
+          "label": "তাপমাত্রা",
+          "text": "Night temperature may remain nearly unchanged and day temperature may fall slightly over the country. (মূল বুলেটিনের ভাষায়)"
+        },
+        {
+          "label": "কুয়াশা",
+          "text": "Light to moderate fog may occur at places over the country during late night to morning. (মূল বুলেটিনের ভাষায়)"
+        }
+      ]
     }
   ]
 }
