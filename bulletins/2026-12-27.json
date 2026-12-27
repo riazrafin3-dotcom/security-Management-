@@ -2,6 +2,65 @@
   "date": "2026-12-27",
   "items": [
     {
+      "category": "temperature",
+      "kind": "min",
+      "title": "বিএমডি স্টেশন পর্যবেক্ষণ",
+      "url": "https://server6.bmd.gov.bd/file/2026/12/27/pdf/214457.pdf#page=2",
+      "issuedDate": "2026-12-27",
+      "values": {
+        "ঢাকা": 16.9,
+        "খুলনা": 15.6,
+        "বরিশাল": 14.6,
+        "চট্টগ্রাম": 17.2,
+        "তেঁতুলিয়া": 13.2,
+        "টাঙ্গাইল": 14.8,
+        "ফরিদপুর": 15.0,
+        "মাদারীপুর": 14.0,
+        "নিকলী": 14.0,
+        "আরিচা": 15.5,
+        "নরসিংদী": 16.0,
+        "নারায়ণগঞ্জ": 16.8,
+        "রাজশাহী": 13.3,
+        "ঈশ্বরদী": 13.3,
+        "বগুড়া": 16.8,
+        "বদলগাছী": 16.2,
+        "তাড়াশ": 15.2,
+        "বাঘাবাড়ী": 14.4,
+        "রংপুর": 15.2,
+        "দিনাজপুর": 15.5,
+        "সৈয়দপুর": 15.6,
+        "রাজারহাট": 12.5,
+        "ডিমলা": 14.4,
+        "ময়মনসিংহ": 14.6,
+        "নেত্রকোনা": 14.5,
+        "সিলেট": 14.4,
+        "শ্রীমঙ্গল": 12.8,
+        "রাঙামাটি": 15.6,
+        "কুমিল্লা": 14.0,
+        "চাঁদপুর": 16.4,
+        "মাইজদী": 15.0,
+        "ফেনী": 13.8,
+        "কক্সবাজার": 18.0,
+        "সন্দ্বীপ": 14.3,
+        "সীতাকুণ্ড": 16.6,
+        "হাতিয়া": 14.2,
+        "কুতুবদিয়া": 14.0,
+        "টেকনাফ": 17.2,
+        "আমবাগান": 16.3,
+        "বান্দরবান": 14.0,
+        "রামগতি": 12.5,
+        "মোংলা": 16.4,
+        "সাতক্ষীরা": 15.2,
+        "যশোর": 12.6,
+        "চুয়াডাঙ্গা": 13.7,
+        "কুমারখালী": 14.4,
+        "কয়রা": 15.0,
+        "পটুয়াখালী": 14.7,
+        "খেপুপাড়া": 14.6,
+        "ভোলা": 13.7
+      }
+    },
+    {
       "category": "weather",
       "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
       "url": "https://server6.bmd.gov.bd/file/2026/12/23/pdf/214273.pdf",
@@ -86,6 +145,24 @@
         {
           "label": "কুয়াশা",
           "text": "Moderate to thick fog may occur over the riverbasins & adjoining area and Light to moderate fog may occur elsewhere over the country during late night to morning. (মূল বুলেটিনের ভাষায়)"
+        }
+      ]
+    },
+    {
+      "category": "weather",
+      "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
+      "url": "https://server6.bmd.gov.bd/file/2026/12/27/pdf/214457.pdf",
+      "issuedDate": "2026-12-27",
+      "special": false,
+      "period": "শুরু 09 AM (পরবর্তী ২৪ ঘণ্টা)",
+      "details": [
+        {
+          "label": "বৃষ্টিপাত",
+          "text": "Weather may remain dry with temporary partly cloudy sky over the country having chances of light rain/drizzle at one or two places over Rangpur and Rajshahi divisions. (মূল বুলেটিনের ভাষায়)"
+        },
+        {
+          "label": "তাপমাত্রা",
+          "text": "Night temperature may rise slightly. Day temperature may fall slightly over Rangpur & Rajshahi divisions and it may remain nearly unchanged elsewhere over the country. (মূল বুলেটিনের ভাষায়)"
         }
       ]
     },
