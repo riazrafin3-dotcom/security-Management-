@@ -275,6 +275,24 @@
           "text": "Night temperature may fall slightly over northwestern part and it may remain nearly unchanged elsewhere over the country. Day temperature may fall by (1-2)°C over the country. (মূল বুলেটিনের ভাষায়)"
         }
       ]
+    },
+    {
+      "category": "weather",
+      "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
+      "url": "https://server8.bmd.gov.bd/file/2026/12/28/pdf/214533.pdf",
+      "issuedDate": "2026-12-28",
+      "special": false,
+      "period": "শুরু 06 PM (পরবর্তী ২৪ ঘণ্টা)",
+      "details": [
+        {
+          "label": "বৃষ্টিপাত",
+          "text": "Light rain/drizzle is likely to occur at one or two places over Rangpur, Mymensingh, Sylhet, Barishal & Chattogram divisions. Weather may remain mainly dry with temporary partly cloudy sky elsewhere over the country. (মূল বুলেটিনের ভাষায়)"
+        },
+        {
+          "label": "তাপমাত্রা",
+          "text": "দেশজুড়ে রাতের তাপমাত্রা সামান্য কমতে পারে এবং দিনের তাপমাত্রা প্রায় অপরিবর্তিত থাকতে পারে।"
+        }
+      ]
     }
   ]
 }
