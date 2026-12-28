@@ -110,6 +110,28 @@
           "text": "Moderate to thick fog may occur over the riverbasins & adjoining area and light to moderate fog may occur elsewhere over the country during late night to morning. (মূল বুলেটিনের ভাষায়)"
         }
       ]
+    },
+    {
+      "category": "weather",
+      "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
+      "url": "https://server8.bmd.gov.bd/file/2026/12/28/pdf/214520.pdf",
+      "issuedDate": "2026-12-28",
+      "special": false,
+      "period": "শুরু 09 AM (পরবর্তী ২৪ ঘণ্টা)",
+      "details": [
+        {
+          "label": "বৃষ্টিপাত",
+          "text": "Weather may remain mainly dry with temporary partly cloudy sky over the country. (মূল বুলেটিনের ভাষায়)"
+        },
+        {
+          "label": "তাপমাত্রা",
+          "text": "দেশজুড়ে রাতের তাপমাত্রা সামান্য কমতে পারে এবং দিনের তাপমাত্রা প্রায় অপরিবর্তিত থাকতে পারে।"
+        },
+        {
+          "label": "কুয়াশা",
+          "text": "Moderate to thick fog may occur over the river basins & adjoining area and light to moderate fog may occur elsewhere over the country during late night to morning. (মূল বুলেটিনের ভাষায়)"
+        }
+      ]
     }
   ]
 }
