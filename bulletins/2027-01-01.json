@@ -226,6 +226,24 @@
           "text": "Night temperature may fall by (1-2)°C over Khulna, Barishal & Chattogram divisions and it may rise slightly elsewhere over the country. Day temperature may fall by (1-2)°C over the country. (মূল বুলেটিনের ভাষায়)"
         }
       ]
+    },
+    {
+      "category": "weather",
+      "title": "বাংলাদেশ আবহাওয়া অধিদপ্তর — পূর্বাভাস",
+      "url": "https://server8.bmd.gov.bd/file/2027/01/01/pdf/214713.pdf",
+      "issuedDate": "2027-01-01",
+      "special": false,
+      "period": "শুরু 06 PM (পরবর্তী ২৪ ঘণ্টা)",
+      "details": [
+        {
+          "label": "বৃষ্টিপাত",
+          "text": "দেশজুড়ে আবহাওয়া শুষ্ক থাকতে পারে, আকাশ সাময়িকভাবে আংশিক মেঘলা থাকতে পারে।"
+        },
+        {
+          "label": "তাপমাত্রা",
+          "text": "Night temperature may fall by (1-2)°C and day temperature may rise slightly over the country. (মূল বুলেটিনের ভাষায়)"
+        }
+      ]
     }
   ]
 }
